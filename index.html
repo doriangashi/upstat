@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-mkMExe/KaxrUeLl5pZ3158fBIa0rh9gUsgXUnAxwGEw=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-xzwx/tU7exYPkuHWyLtsKT83LmHNh1teuaQCACm2nEM=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.36">
+<meta name="app-version" content="0.37">
 
 <style>
 :root{
@@ -593,6 +593,40 @@ body.previewing .demo,body.previewing .brand{display:none}
 .xp-board .avatar-art,.xp-board .friend-initial{width:36px;height:36px;flex:none}
 .xp-board .friend-totals{min-height:44px}
 @media(max-width:355px){.xp-board summary{gap:6px}.xp-board .avatar-art,.xp-board .friend-initial{display:none}.xp-board .friend-levels>div{padding:7px 2px}}
+.social-id,.social-tools,.player-match,.peer-actions{display:flex;align-items:center;gap:10px}
+.social-id{justify-content:space-between;margin-top:-6px}
+.social-id b,.player-match b,.friend-request span{overflow-wrap:anywhere;min-width:0}
+.social-id b{font-size:16px;color:var(--mint)}
+.social-id .btn{color:var(--muted);padding:6px 12px;font-size:13px}
+.social-tools{display:grid;grid-template-columns:1.35fr 1fr;margin-bottom:4px}
+.social-tools .btn,.social-alt .btn,#friend-result .btn{margin:0;width:100%;display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;font-size:15px;padding:10px 5px}
+.social-tools .primary span{font-size:19px}
+#social-body{gap:16px;padding-top:12px}
+#social-body .btn{margin:0}
+#social-body :empty:not(input):not(svg):not(path){display:none}
+.social-form,.social-alt{display:grid;gap:12px}
+.social-alt{border-top:1px solid var(--line);padding-top:14px;text-align:center}
+.social-form label{font-size:14px;color:var(--muted)}
+.social-form .find-toggle{display:flex;gap:12px;align-items:center;min-height:44px;color:inherit}
+.find-toggle input{order:1;margin:0 0 0 auto;width:46px;height:28px;min-height:28px;border:0;padding:4px;border-radius:18px;background:#4a5354;cursor:pointer}
+.find-toggle input:before{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#fff}
+.find-toggle input:checked{background:var(--mint)}
+.find-toggle input:checked:before{transform:translateX(18px);background:#0a1913}
+.find-toggle input:focus-visible{outline:2px solid white;outline-offset:3px}
+.at-field{display:flex;align-items:center;gap:6px;background:#0c100f;border:1px solid #414b48;border-radius:13px;padding:0 14px;color:var(--mint);font-weight:700}
+.at-field:focus-within{border-color:var(--mint)}
+.at-field input{font-size:17px;min-width:0;width:100%;padding:14px 0;background:none;border:0;outline:none;color:#fff;margin:0}
+.player-match{padding:12px 0;gap:12px}
+.player-match>div{min-width:0}
+.player-match small{display:block;margin-top:4px}
+.friend-request>div{flex-wrap:wrap}
+.friend-request .block-btn{color:var(--muted);border:0;background:none}
+.friend-request span small{display:block}
+.peer-actions .friend-remove{padding:0 6px}
+#social-note{color:var(--mint)}
+.invite-url{width:100%;min-width:0}
+@media(max-width:410px){.friends .friend-request{align-items:start;flex-direction:column}.friend-request>div{width:100%}.friend-request>div .btn{flex:1}}
+
 </style>
 </head>
 <body>
@@ -644,7 +678,7 @@ const helpTopics={
   plan:['Managing your plan','Tap a workout’s Move button to move that individual visit. Edit weekly routine changes repeating visits and their strength focus, time or day.','Strength and Cardio can share a day. Saved visits remain in History. Save an open workout before editing the weekly routine.'],
   history:['Reading your history','Open Personal bests to compare recorded loads and reps for the same movement and equipment, or distance and time for the same cardio activity. Expand a workout for details. Download all workouts includes your entire saved workout log, even when filtered. Focus practice stays separate.','Habit XP comes from credited tracker days. Recorded weights describe individual sets and do not automatically increase a physical performance score.'],
   preview:['Starting a workout','The preview shows the minimum tasks for this workout. Start or resume to tick the exercises, swap a movement or add a weight record.','If the window is upcoming, use Move workout window to choose a suitable date. Extras are optional.'],
-  friends:['Friends & leaderboard','Enable friends to share your display name, tracker levels, total XP, weekly XP and streak. Share your private friend code with a person you know; each connection needs acceptance.','Total XP sets your rank. Equal totals share a place. Weekly XP resets each Monday without affecting rank. Tap a player for levels and streaks. A streak counts consecutive weeks with activity on at least two separate days. Recovery days are included normally. Pausing sharing keeps your connections. A red badge on Friends shows new requests and recently accepted requests while the app is open.'],
+  friends:['Friends & leaderboard','Enable friends to share your display name, tracker levels, total XP, weekly XP and streak. Search for an exact username or share a private link. You both choose to connect. Tap Privacy to change your username, turn off search or unblock someone.','Total XP sets your rank. Equal totals share a place. Weekly XP resets each Monday without affecting rank. Tap a player for levels and streaks. A streak counts consecutive weeks with activity on at least two separate days. Recovery days are included normally. Pausing sharing keeps your connections. A red badge on Friends shows new requests and recently accepted requests while the app is open.'],
   weight:['Recording a weight','Enter the weight used for this particular set in kilograms. Save it to keep a record, or leave the field blank if you do not want to record a weight.','Previous records are a reference. Changing a weight does not automatically set a new target or award XP.']
 };
 const sheetHelp={'Your strength workout':'preview','Your cardio workout':'preview','Your focus practice':'focus','Focus & wellbeing':'focus','Weekly goals & progress':'weekly','Weekly routine':'plan','Edit workout':'plan','Add workout':'plan','Record starting weight':'weight','Record set weight':'weight'};
@@ -1502,6 +1536,7 @@ function finishSetup(){
   setupDraft=null;
   save();
   navigate('today');
+  if(!previous)promptForHandle(cloud);
 }
 function handleSetup(action,key,value){
   if(page!=='setup')return;
@@ -1879,6 +1914,7 @@ function enterPlayer(data){
   if(state.draft)restoreTimer();
   if(state.setupDone)navigate('today');else beginSetup();
   updateCloudStatus();
+  if(cloud&&state.setupDone)promptForHandle(cloud);
 }
 function updateCloudStatus(){
   const status=document.getElementById('cloud-status');
@@ -2036,6 +2072,7 @@ function renderAuth(){
     const create=authView==='sign-up',reset=authView==='reset';
     title=reset?'Reset your password':create?'Create your account':'Welcome to UPSTAT';
     copy=reset?'Enter your email to receive a password reset link.':create?'Use an email you can access, such as Yahoo, Outlook or Gmail, to save your progress across devices.':'Sign in to continue your fitness journey on any device.';
+    if(pendingInvite&&!reset)copy='Sign in or create an account to view your friend invitation.';
     content=`<form id="auth-form" class="auth-form">
       <label>Email address<input type="email" id="auth-email" name="email" value="${email}" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"></label>
       ${reset?'':`<label>Password<input type="password" id="auth-password" name="password" required ${create?'minlength="12" maxlength="128"':''} autocomplete="${create?'new-password':'current-password'}" placeholder="${create?'At least 12 characters':'Your password'}"></label>`}
@@ -2055,6 +2092,7 @@ function enterLocalDemo(){
 async function observeAuth(user){
   endPreview();
   if(authUser&&(authUser.uid!==user?.uid||!user?.emailVerified&&cloud)){
+    rememberInvite('');
     localRemove(accountCacheKey(authUser.uid));
     localRemove(noticeKey(authUser.uid));
     authEmail='';authNotice='';authError='';setupDraft=null;
@@ -2412,7 +2450,7 @@ function today(){
     ${rows}${opportunity(s)}${actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
 }
 
-function settings(){return `<small>UPSTAT · v0.36</small><h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
+function settings(){return `<small>UPSTAT · v0.37</small>${cloud?button('Username & privacy','friends-settings'):''}<h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
 function showSheet(title,content){
   const topic=sheetHelp[title];
   sheet.innerHTML=`<div class="metric" style="border:0;padding:0"><div class="help-heading sheet-heading"><h2 id="title">${title}</h2>${topic?helpButton(topic):''}</div>
@@ -3172,6 +3210,8 @@ async function dispatch(target){
 document.addEventListener('click',event=>{
  const target=event.target.closest('button[data-action]');
  if(!target||target.disabled)return;
+ // Preserve the originating tap for Safari's share and clipboard APIs.
+ if(['friends-native','friends-copy'].includes(target.dataset.action))return dispatch(target);
  if(navigator.locks?.request)navigator.locks.request(STORAGE_KEY,()=>dispatch(target));
  else dispatch(target);
 });
@@ -3184,6 +3224,10 @@ function handle(target){
     main.querySelector('#workout-log').innerHTML=workoutList();return;
   }
   if(action.startsWith('setup-'))return handleSetup(action,id,value);
+  if(action==='friends-settings'&&cloud){
+    sheet.close();navigate('friends');const session=cloud;
+    return loadFriends().then(()=>{if(session===cloud&&page==='friends'&&friendsData&&!sheet.open)privacyPanel()});
+  }
   if(action.startsWith('friends-'))return friendAction(action,id);
   if(action==='configure')return beginSetup(true);
   if(action==='configure-training')return beginSetup(true,3);
@@ -3308,7 +3352,199 @@ function socialStats(data,date=localWallClock().date){
 const socialRef=uid=>authServices.doc(authServices.db,'friendStats',uid);
 const linkRef=(uid,peer)=>authServices.doc(authServices.db,'friendLinks',uid,'peers',peer);
 const friendCodeOK=code=>typeof code==='string'&&/^[A-Za-z0-9_-]{20,128}$/.test(code);
-function clearFriends(){friendsEpoch++;friendsSession=null;friendsData=null;friendsBusy=false;friendsMessage='';}
+// Public lookup documents contain only a handle and stable account ID.
+// Invitations carry an independent, replaceable 128-bit capability in the URL fragment.
+const directoryRef=(...parts)=>authServices.doc(authServices.db,...parts);
+const profileRef=uid=>directoryRef('friendProfiles',uid);
+const lookupRef=key=>directoryRef('friendDirectory',key);
+const blockRef=(uid,peer)=>directoryRef('friendBlocks',uid,'peers',peer);
+const limitRef=(uid,peer)=>directoryRef('friendLimits',uid,'peers',peer);
+const handleOK=h=>typeof h==='string'&&/^[a-z0-9_]{3,20}$/.test(h)&&!/^__.*__$/.test(h);
+const inviteOK=k=>typeof k==='string'&&/^[a-f0-9]{32}$/.test(k);
+const normalHandle=h=>h.trim().replace(/^@/,'').toLowerCase();
+function suggestedHandle(name){
+  const base=name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
+  return base.length>=3?base:(base||'player')+'fit';
+}
+function newInviteKey(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+const inviteLink=key=>'https://doriangashi.github.io/upstat/#invite='+key;
+const stampMs=t=>t?.toMillis?.()||0;
+let pendingInvite='',socialHit=null,lookupEpoch=0;
+const inviteStorage='upstat-invite-v1';
+function rememberInvite(value){
+  pendingInvite=value;
+  try{if(value)sessionStorage.setItem(inviteStorage,value);else sessionStorage.removeItem(inviteStorage)}catch{}
+}
+try{
+  const savedInvite=sessionStorage.getItem(inviteStorage);
+  if(inviteOK(savedInvite))pendingInvite=savedInvite;
+}catch{}
+function captureInvite(){
+  const token=location.hash.slice('#invite='.length);
+  if(!location.hash.startsWith('#invite=')||!inviteOK(token))return;
+  rememberInvite(token);
+  try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+  if(cloud&&state.setupDone&&page!=='auth'&&!sheet.open){navigate('friends');loadFriends()}
+}
+addEventListener('hashchange',captureInvite);
+function handleForm(profile){
+  const current=profile?.handle||'',unlock=stampMs(profile?.changedAt)+30*86400000;
+  const locked=current&&unlock>Date.now();
+  return `<div class="social-form"><label for="username">Username</label><div class="at-field"><span>@</span><input id="username" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="21" value="${current||suggestedHandle(state.avatar.name)}" ${locked?'readonly':''}></div>
+    <small>${locked?'Next change available '+new Date(unlock).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+'.':'3–20 letters, numbers or underscores. You can change it every 30 days.'}</small>
+    <label class="find-toggle"><input id="findable" role="switch" type="checkbox" ${profile?.visible!==false?'checked':''}> Find me by username</label>
+    <small>Only exact matches appear. With sharing on, invite links also work when search is off.</small>
+    ${primary(current?'Save changes':'Save username','friends-save')}</div>`;
+}
+function socialSheet(title,content){
+  socialHit=null;lookupEpoch++;
+  showSheet(title,`<div id="social-body" class="stack">${content}<small id="social-note" role="status"></small></div>`);
+  sheet.scrollTop=0;
+}
+function socialNote(msg){
+  const el=document.querySelector('#social-note');
+  if(sheet.open&&el){el.textContent=msg;el.scrollIntoView({block:'nearest'})}
+  else setFriendsMessage(msg);
+}
+function openProfileEditor(profile){
+  socialSheet(profile?'Username & privacy':'Choose your username',handleForm(profile));
+}
+async function promptForHandle(session){
+  if(!session||session.promptChecked||!state.setupDone||(state.draft&&!pendingInvite))return;
+  session.promptChecked=true;
+  if(pendingInvite){navigate('friends');await loadFriends();return}
+  try{
+    const doc=await authServices.getDocFromServer(profileRef(session.user.uid));
+    if(session===cloud&&page==='today'&&!doc.exists()&&!sheet.open&&!helpDialog.open)openProfileEditor(null);
+  }catch{} // Never interrupt a workout when the directory cannot be reached.
+}
+function profileValid(p){return p&&handleOK(p.handle)&&inviteOK(p.token)&&typeof p.visible==='boolean'}
+async function changeProfile(session,old,handle,visible,rotate=false){
+  const uid=session.user.uid;
+  if(!handleOK(handle))return socialNote('Use 3–20 letters (a–z), numbers or underscores.');
+  const renamed=old&&old.handle!==handle;
+  if(renamed&&stampMs(old.changedAt)+30*86400000>Date.now())return socialNote('You can change your username once every 30 days.');
+  const token=!old||rotate||renamed?newInviteKey():old.token;
+  const batch=authServices.writeBatch(authServices.db);
+  const profile={handle,token,visible,changedAt:!old||renamed?authServices.serverTimestamp():old.changedAt};
+  batch.set(profileRef(uid),profile);
+  if(!old||renamed)batch.set(lookupRef(handle),{uid,handle});
+  if(!old||old.token!==token)batch.set(lookupRef(token),{uid,handle});
+  if(renamed)batch.delete(lookupRef(old.handle));
+  if(old&&old.token!==token)batch.delete(lookupRef(old.token));
+  try{await batch.commit()}catch(error){
+    if(session===cloud){
+      socialNote(error.code==='permission-denied'?'Username unavailable or settings changed. Refresh or choose another name.':'Could not save. Check your connection and try again.');
+    }
+    return;
+  }
+  if(session!==cloud)return;
+  sheet.close();
+  if(page==='friends'){
+    await loadFriends();
+    if(session===cloud&&!sheet.open&&friendsData)setFriendsMessage(rotate?'Old link disabled. Your new link is ready.':renamed?'Username updated. Share your new link.':'Username and privacy saved.');
+  }
+}
+function openSearch(){
+  socialSheet('Add friend',`<div class="social-form"><label for="friend-search">Exact username</label><div class="at-field"><span>@</span><input id="friend-search" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="21" placeholder="alexfit" enterkeyhint="search"></div>${primary('Search','friends-find')}</div><div id="friend-result" aria-live="polite"></div><div class="social-alt"><small>Or invite someone you know</small>${button('Share invite link','friends-share')}</div>`);
+  document.getElementById('friend-search').focus();
+}
+sheet.addEventListener('input',e=>{
+  if(['friend-search','username'].includes(e.target.id)&&e.target.value.startsWith('@'))e.target.value=e.target.value.slice(1);
+  if(e.target.id==='friend-search'){lookupEpoch++;socialHit=null;document.getElementById('friend-result').replaceChildren();document.getElementById('social-note').textContent=''}
+});
+sheet.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&['friend-search','username'].includes(e.target.id)){
+    e.preventDefault();sheet.querySelector(e.target.id==='username'?'[data-action="friends-save"]':'[data-action="friends-find"]').click();
+  }
+});
+async function findPlayer(session,invite=''){
+  if(invite)socialSheet('Friend invitation','<div id="friend-result" aria-live="polite"></div>');
+  const key=invite||normalHandle(document.getElementById('friend-search')?.value||'');
+  const box=document.getElementById('friend-result'),epoch=++lookupEpoch;
+  if(!box)return;
+  socialHit=null;box.replaceChildren();
+  if(!(invite?inviteOK(key):handleOK(key)))return socialNote('Enter the complete username using 3–20 letters, numbers or underscores.');
+  if(!invite)document.getElementById('friend-search').value=key;
+  box.textContent='Looking up player…';
+  let result=null;
+  try{const snap=await authServices.getDocFromServer(lookupRef(key));if(snap.exists())result=snap.data()}
+  catch(e){if(e.code!=='permission-denied')result={offline:true}}
+  if(epoch!==lookupEpoch||session!==cloud||!friendsData||!box.isConnected||!sheet.open)return;
+  document.getElementById('social-note').textContent='';
+  if(result?.offline){box.textContent='Check your connection and try again.';return}
+  if(invite)rememberInvite('');
+  if(!friendCodeOK(result?.uid)||!handleOK(result?.handle)||(!invite&&result.handle!==key)||friendsData.blocks.some(b=>b.uid===result.uid)){
+    box.textContent=invite?'This invitation is no longer available.':'No matching player. Check the spelling or ask for a link.';return;
+  }
+  const row=friendsData.rows.find(r=>r.peer===result.uid);
+  const status=result.uid===session.user.uid?'This is your username':row?({accepted:'Already friends',incoming:'They’ve sent you a request',outgoing:'Request already sent'})[row.status]:'';
+  if(!status)socialHit={uid:result.uid,handle:result.handle,key};
+  box.innerHTML=`<div class="player-match"><span class="friend-initial">${result.handle[0].toUpperCase()}</span><div><b>@${result.handle}</b><small>${status||'Connect to compare XP and streaks'}</small></div></div>${status?'':primary('Send request','friends-send')}`;
+}
+function sharePanel(p){
+  socialSheet('Share your profile',`<div class="player-match"><span class="friend-initial">${p.handle[0].toUpperCase()}</span><b>@${p.handle}</b></div><p>Anyone with the link can request to connect. You choose who to accept.</p>
+    <input class="invite-url" aria-label="Invitation link" readonly value="${inviteLink(p.token)}">
+    ${navigator.share?primary('Share link','friends-native'):''}${button('Copy link','friends-copy','selected')}${button('Replace link','friends-rotate','text-button')}`);
+}
+function privacyPanel(){
+  const {profile,blocks,enabled}=friendsData;
+  socialSheet('Friend settings',`${handleForm(profile)}
+    <h2>Blocked players</h2>${blocks.map(b=>`<div class="friend-request"><span>${escapeText(b.label)}</span>${button('Unblock','friends-unblock:'+b.uid)}</div>`).join('')||'<small>No blocked players.</small>'}
+    ${enabled?button('Pause sharing','friends-disable'):''}`);
+}
+function friendTools(enabled,profile){
+  return `<div class="social-id"><b>${profile?'@'+profile.handle:'Choose a username'}</b>${button('Privacy','friends-privacy')}</div>
+    ${!profile?button('Set username','friends-edit','selected'):enabled?`<div class="social-tools">${button('<span aria-hidden="true">＋</span> Add friend','friends-add','primary')}${button('<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg> Share','friends-share')}</div>`:''}
+    ${pendingInvite&&!enabled?'<small>Enable sharing to view your invitation. No request is sent automatically.</small>':''}`;
+}
+async function directoryAction(action,peer,session){
+  const uid=session.user.uid,profile=friendsData?.profile;
+  if(action==='friends-add')return openSearch();
+  if(action==='friends-find')return findPlayer(session);
+  if(action==='friends-edit')return openProfileEditor(profile);
+  if(action==='friends-privacy')return privacyPanel();
+  if(action==='friends-share'&&profile)return sharePanel(profile);
+  if(action==='friends-native'&&profile){
+    try{await navigator.share({title:'UPSTAT',text:'Add me on UPSTAT · @'+profile.handle,url:inviteLink(profile.token)})}
+    catch(e){if(e.name!=='AbortError')socialNote('Sharing unavailable. Copy the link instead.')}
+    return;
+  }
+  if(action==='friends-copy'&&profile){
+    try{await navigator.clipboard.writeText(inviteLink(profile.token));socialNote('Link copied.')}
+    catch{sheet.querySelector('.invite-url')?.select();socialNote('Select and copy the link above.')}
+    return;
+  }
+  if(session.directoryBusy)return;
+  session.directoryBusy=true;
+  try{
+    if(action==='friends-save'){
+      const h=normalHandle(document.getElementById('username').value);
+      if(profile&&h!==profile.handle&&!confirm('Changing username will replace your invitation link. Continue?'))return;
+      return await changeProfile(session,profile,h,document.getElementById('findable').checked);
+    }
+    if(action==='friends-rotate'&&profile&&confirm('Replace your link? The previous link will stop working.'))
+      return await changeProfile(session,profile,profile.handle,profile.visible,true);
+    if(!friendCodeOK(peer)||peer===uid)return;
+    if(action==='friends-unblock'&&confirm('Unblock this player? This won’t restore a previous friendship.')){
+      await authServices.deleteDoc(blockRef(uid,peer));
+    }else if(action==='friends-block'){
+      const row=friendsData.rows.find(r=>r.peer===peer);
+      if(!row||!confirm('Block this player and remove your connection? They won’t be able to send you requests.'))return;
+      const w=authServices.writeBatch(authServices.db);
+      w.set(blockRef(uid,peer),{label:row.stats?.name||(row.status==='incoming'?row.requester:'Blocked player')});
+      w.delete(linkRef(uid,peer));w.delete(linkRef(peer,uid));await w.commit();
+    }else return;
+    if(session!==cloud)return;
+    sheet.close();await loadFriends();
+    if(session===cloud&&friendsData)setFriendsMessage(action==='friends-block'?'Player blocked.':'Player unblocked.');
+  }catch{if(session===cloud)socialNote('Could not update friend settings. Please retry.')}
+  finally{session.directoryBusy=false}
+}
+
+function clearFriends(){socialHit=null;lookupEpoch++;friendsEpoch++;friendsSession=null;friendsData=null;friendsBusy=false;friendsMessage='';}
 function setFriendsMessage(text){friendsMessage=text;if(page==='friends'&&state.setupDone)render();}
 async function updateSharedStats(session){
   if(!session||session!==cloud||!session.confirmed||!authServices)return;
@@ -3340,18 +3576,26 @@ async function loadFriends(quiet=false){
   if(!quiet){friendsMessage='';friendsData=null;if(page==='friends')render();}
   try{
     const uid=session.user.uid;
-    const own=await authServices.getDocFromServer(socialRef(uid));
+    const [own,identity,blocked]=await Promise.all([
+      authServices.getDocFromServer(socialRef(uid)),authServices.getDocFromServer(profileRef(uid)),
+      authServices.getDocs(authServices.collection(authServices.db,'friendBlocks',uid,'peers'))
+    ]);
+    const profile=identity.exists()&&profileValid(identity.data())?identity.data():null;
+    const blocks=blocked.docs.filter(x=>friendCodeOK(x.id)&&typeof x.data()?.label==='string').map(x=>({uid:x.id,label:x.data().label}));
     const links=await authServices.getDocs(authServices.collection(authServices.db,'friendLinks',uid,'peers'));
-    const rows=await Promise.all(links.docs.filter(row=>validFriendLink(row,uid)).map(async row=>{
+    const rows=await Promise.all(links.docs.filter(row=>validFriendLink(row,uid)&&!blocks.some(b=>b.uid===row.id)).map(async row=>{
       const link=row.data(),peer=row.id;let stats=null;
       if(own.exists()&&link.status==='accepted')try{const result=await authServices.getDocFromServer(socialRef(peer));if(result.exists())stats=sharedStats(result.data());}catch{}
-      return {peer,status:link.status,requester:link.requester,stats};
+      return {peer,status:link.status,requester:link.requester,recipient:handleOK(link.recipient)?link.recipient:null,stats};
     }));
     if(epoch!==friendsEpoch||session!==cloud)return;
-    const next={enabled:own.exists(),name:own.exists()?own.data().name:null,rows};
+    const next={enabled:own.exists(),name:own.exists()?own.data().name:null,rows,profile,blocks};
     const changed=JSON.stringify(next)!==JSON.stringify(friendsData);friendsData=next;friendsBusy=false;
     if(own.exists()&&(!quiet||session.sharePending))updateSharedStats(session);
-    if(page==='friends'&&(!quiet||changed)&&!document.activeElement.matches('input')&&!helpDialog.open)render();
+    if(page==='friends'&&(!quiet||changed)&&!helpDialog.open)render();
+    if(pendingInvite&&page==='friends'&&own.exists()&&!sheet.open&&!quiet){
+      if(profile)await findPlayer(session,pendingInvite);else openProfileEditor(null);
+    }
   }catch{if(epoch===friendsEpoch&&session===cloud){friendsBusy=false;if(!quiet)setFriendsMessage('Friends could not load. Check your connection and try again.');}}
 }
 function socialCard(stats,label='',own=false){
@@ -3372,7 +3616,7 @@ function leaderboard(self,accepted){
       <span class="xp-name">${escapeText(stats.name)}${own?' <em>You</em>':''}<small>${weekly.toLocaleString('en-GB')} XP this week</small></span>
       <strong>${stats.xp.toLocaleString('en-GB')}<small>Total XP</small></strong>
     </summary>${friendLevels(stats)}
-    <div class="friend-totals"><span>Streak · ${stats.streak} week${stats.streak===1?'':'s'}</span>${own?'':`<button class="friend-remove" data-action="friends-remove:${peer}">Remove friend</button>`}</div></details></li>`;
+    <div class="friend-totals"><span>Streak · ${stats.streak} week${stats.streak===1?'':'s'}</span>${own?'':`<span class="peer-actions"><button class="friend-remove" data-action="friends-remove:${peer}">Remove friend</button><button class="friend-remove" data-action="friends-block:${peer}">Block</button></span>`}</div></details></li>`;
   }).join('')}</ol>`;
 }
 function friendsView(){
@@ -3385,26 +3629,28 @@ function friendsView(){
   const accepted=rows.filter(row=>row.status==='accepted'&&row.stats);
   const pending=rows.filter(row=>row.status!=='accepted');
   return `<section class="stack friends">${header}${friendsMessage?`<p class="friend-message" role="status">${escapeText(friendsMessage)}</p>`:''}${friendNoticeAccepted.length?`<div class="accept-notice" role="status"><span>${friendNoticeAccepted.length===1?'Your friend request was accepted':friendNoticeAccepted.length+' friend requests were accepted'}</span>${button('Got it','friends-dismiss')}</div>`:''}${enabled?'':socialCard(self,'Your player',true)}
-  ${enabled?`<details class="friend-invite" ${accepted.length?'':'open'}><summary>Invite or add a friend</summary><h2>Your friend code</h2><div class="friend-code"><input id="my-friend-code" aria-label="Your friend code" readonly value="${escapeText(cloud.user.uid)}">${button('Copy','friends-copy')}</div><label>Add a friend<input id="friend-code" maxlength="128" placeholder="Paste their friend code" autocomplete="off" autocapitalize="off" spellcheck="false"></label>${primary('Send request','friends-send')}</details>
-  ${pending.length?`<div><h2>Requests</h2>${pending.map(row=>`<div class="friend-request"><span><b>${row.status==='incoming'?escapeText(row.requester):'Request sent'}</b><small>${row.status==='incoming'?'Wants to connect':'Awaiting acceptance'}</small></span><div>${row.status==='incoming'?button('Accept','friends-accept:'+row.peer,'selected'):''}${button(row.status==='incoming'?'Decline':'Cancel','friends-remove:'+row.peer)}</div></div>`).join('')}</div>`:''}
+  ${friendTools(enabled,friendsData.profile)}
+  ${enabled?`
+  ${pending.length?`<div><h2>Requests</h2>${pending.map(row=>`<div class="friend-request"><span><b>${row.status==='incoming'?escapeText(row.requester):row.recipient?'@'+row.recipient:'Request sent'}</b><small>${row.status==='incoming'?'Wants to connect':'Awaiting acceptance'}</small></span><div>${row.status==='incoming'?button('Accept','friends-accept:'+row.peer,'selected'):''}${button(row.status==='incoming'?'Decline':'Cancel','friends-remove:'+row.peer)}${row.status==='incoming'?button('Block','friends-block:'+row.peer,'block-btn'):''}</div></div>`).join('')}</div>`:''}
   <div class="help-heading"><h2>Leaderboard</h2>${button('Refresh','friends-refresh')}</div><small>Ranked by total XP · Tap a player for details</small>
   ${leaderboard(self,accepted)}
-  ${rows.some(row=>row.status==='accepted')?'':'<div class="friend-empty"><h2>No friends yet</h2><p>Share your code with someone or enter theirs.</p></div>'}
-  ${rows.filter(row=>row.status==='accepted'&&!row.stats).map(row=>`<div class="friend-request"><span>Stats unavailable · try Refresh</span>${button('Remove','friends-remove:'+row.peer)}</div>`).join('')}<button class="friend-remove" data-action="friends-disable">Stop sharing stats</button>`:`<div class="friend-empty"><h2>${rows.length?'Sharing paused':'Connect with friends'}</h2>${rows.length?'<p>Your connections are saved. Enabling sharing restores access for existing friends.</p>':''}<p>Enable sharing to send and accept private friend requests. Friends see only your display name, levels, XP and weekly streak.</p>${primary('Enable friends','friends-enable')}</div>`}</section>`;
+  ${rows.length?'':'<div class="friend-empty"><h2>No friends yet</h2><p>Search by username or share your invite link.</p></div>'}
+  ${rows.filter(row=>row.status==='accepted'&&!row.stats).map(row=>`<div class="friend-request"><span>Stats unavailable · try Refresh</span>${button('Remove','friends-remove:'+row.peer)}${button('Block','friends-block:'+row.peer)}</div>`).join('')}`:`<div class="friend-empty"><h2>${rows.length?'Sharing paused':'Connect with friends'}</h2>${rows.length?'<p>Your connections are saved. Enabling sharing restores access for existing friends.</p>':''}<p>Enable sharing to use invitations and username search. Accepted friends see your display name, levels, XP and weekly streak.</p>${primary('Enable friends','friends-enable')}</div>`}</section>`;
 }
 async function friendAction(action,peer){
   if(action==='friends-dismiss')return dismissFriendNotices();
-  const session=cloud;if(!session||!authServices||friendsBusy)return;
+  const session=cloud;if(!session||!authServices||friendsBusy&&action!=='friends-save')return;
   const uid=session.user.uid;
   if(action==='friends-refresh')return loadFriends();
-  if(action==='friends-copy'){
-    const input=document.getElementById('my-friend-code');input.select();
-    try{await navigator.clipboard.writeText(uid);setFriendsMessage('Friend code copied.');}catch{setFriendsMessage('Select and copy the code to share it.');}return;
+  if(!['friends-remove','friends-accept','friends-enable','friends-disable','friends-send'].includes(action))return directoryAction(action,peer,session);
+  const hit=socialHit;
+  if(action==='friends-send'){
+    if(!friendsData?.profile||!hit||hit.uid===uid||friendsData.rows.some(r=>r.peer===hit.uid))return socialNote('Check the username or refresh Friends.');
+    sheet.close();socialHit=null;
   }
-  const code=document.getElementById('friend-code')?.value.trim();
-  if(action==='friends-send'&&(!friendCodeOK(code)||code===uid)){setFriendsMessage('Enter a different player’s valid friend code.');return;}
   if(action==='friends-remove'&&!confirm('Remove this connection or request?'))return;
   if(action==='friends-disable'&&!confirm('Pause sharing with all friends? Connections and requests will be kept. You can resume later.'))return;
+  if(sheet.open)sheet.close();
   friendsBusy=true;friendsMessage='';if(page==='friends')render();
   try{
     if(action==='friends-enable'){
@@ -3418,11 +3664,18 @@ async function friendAction(action,peer){
       await authServices.deleteDoc(socialRef(uid));
       // Removing only the stats projection revokes access without destroying links.
     }else{
-      const other=action==='friends-send'?code:peer;
-      if(!friendCodeOK(other)||other===uid)throw Error('Invalid code');
+      const other=action==='friends-send'?hit.uid:peer;
+      if(!friendCodeOK(other)||other===uid)throw Error('Invalid player');
       const batch=authServices.writeBatch(authServices.db);
       if(action==='friends-send'){
-        batch.set(linkRef(uid,other),{status:'outgoing',requester:friendsData.name});batch.set(linkRef(other,uid),{status:'incoming',requester:friendsData.name});
+        const requester='@'+friendsData.profile.handle;
+        const previous=await authServices.getDocFromServer(limitRef(uid,other));
+        if(session!==cloud)return;
+        if(previous.exists()&&stampMs(previous.data().sentAt)+86400000>Date.now()){
+          friendsBusy=false;setFriendsMessage('You can request this player again 24 hours after your last request.');return;
+        }
+        batch.set(limitRef(uid,other),{via:hit.key,sentAt:authServices.serverTimestamp()});
+        batch.set(linkRef(uid,other),{status:'outgoing',requester,recipient:hit.handle});batch.set(linkRef(other,uid),{status:'incoming',requester});
       }else if(action==='friends-accept'){
         const row=friendsData?.rows.find(row=>row.peer===other&&row.status==='incoming');if(!row)throw Error('Missing request');
         batch.set(linkRef(uid,other),{status:'accepted',requester:row.requester});batch.set(linkRef(other,uid),{status:'accepted',requester:row.requester});
@@ -3430,8 +3683,11 @@ async function friendAction(action,peer){
       else return;
       await batch.commit();
     }
-    if(session===cloud)await loadFriends();
-  }catch{if(session===cloud){friendsBusy=false;setFriendsMessage(action==='friends-send'?'Could not send request. Check the code, whether the player has enabled friends, and any existing request.':'Could not update friends. Refresh and try again.');}}
+    if(session===cloud){
+      await loadFriends();
+      if(session===cloud&&action==='friends-send'&&friendsData)setFriendsMessage('Request sent to @'+hit.handle+'.');
+    }
+  }catch{if(session===cloud){friendsBusy=false;setFriendsMessage(action==='friends-send'?'Request unavailable. Refresh Friends to check for changes.':'Could not update friends. Refresh and try again.');}}
 }
 
 function refreshLiveView(){
@@ -3459,6 +3715,7 @@ setInterval(()=>{if(page==='friends'&&cloud&&friendsData?.enabled&&!friendsBusy&
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshLiveView();});
 window.addEventListener('focus',()=>{refreshLiveView();ensureFriendWatch();});
 window.addEventListener('pageshow',()=>{refreshLiveView();ensureFriendWatch();});
+captureInvite();
 if(cloudAllowed)bootAuth();else if(localRead(guestKey)==='yes')enterLocalDemo();else showAuth('unavailable');
 </script>
 </body>
