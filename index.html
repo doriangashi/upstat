@@ -2,10 +2,12 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-mkMExe/KaxrUeLl5pZ3158fBIa0rh9gUsgXUnAxwGEw=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.35">
+<meta name="app-version" content="0.36">
 
 <style>
 :root{
@@ -1753,6 +1755,23 @@ const pendingKey=uid=>accountCacheKey(uid)+':pending:'+tabIdentifier;
 function parseProgress(raw){
   try{const data=JSON.parse(raw);return valid(data)?migrateRank(data):null}catch{return null}
 }
+// Only expire replaceable, acknowledged snapshots. Unsynced data has no automatic expiry.
+const cacheLifetime=7*86400000;
+function confirmedCache(uid){
+  const key=accountCacheKey(uid),entry=readCloudCache(key);
+  if(!entry)return null;
+  if(entry.cachedAt===undefined){
+    entry.cachedAt=Date.now();
+    localWrite(key,JSON.stringify(entry));
+  }
+  if(!Number.isSafeInteger(entry.cachedAt)||Date.now()-entry.cachedAt>cacheLifetime){
+    localRemove(key);return null;
+  }
+  return entry;
+}
+function offlineError(error){
+  return ['unavailable','deadline-exceeded','auth/network-request-failed'].includes(error?.code);
+}
 function readCloudCache(key){
   try{
     const saved=JSON.parse(localRead(key));
@@ -1792,7 +1811,7 @@ function writePending(session){
   return true;
 }
 function cacheConfirmed(session){
-  if(session.confirmed!==null)localWrite(accountCacheKey(session.user.uid),JSON.stringify({revision:session.revision,payload:session.confirmed}));
+  if(session.confirmed!==null)localWrite(accountCacheKey(session.user.uid),JSON.stringify({revision:session.revision,payload:session.confirmed,cachedAt:Date.now()}));
 }
 class CloudConflict extends Error{}
 function readRemote(documentSnapshot){
@@ -1822,7 +1841,7 @@ function queueCloudSave(){
   flushCloud(session);
 }
 function flushCloud(session=cloud){
-  if(!session||session.conflict)return Promise.resolve(false);
+  if(!session||session!==cloud||session.conflict)return Promise.resolve(false);
   if(session.flush)return session.flush;
   if(session.pending===null)return Promise.resolve(true);
   session.flush=(async()=>{
@@ -1867,16 +1886,20 @@ function updateCloudStatus(){
   if(cloud&&page!=='auth'&&!cloudNotice)syncMessage(cloud.pending===null?'Cloud account connected':'Cloud sync pending',cloud.pending!==null);
 }
 async function connectCloud(user){
-  if(!user?.emailVerified)return;
+  if(!user?.emailVerified||user.uid!==authUser?.uid)return;
   const epoch=++authEpoch;
   cloud=null;
   showAuth('loading');
   const session={user,ref:authServices.doc(authServices.db,'players',user.uid),revision:0,confirmed:null,pending:null,flush:null,conflict:false,backupOK:true,recoveredKey:null};
-  const pending=savedPending(user.uid),cache=readCloudCache(accountCacheKey(user.uid));
+  const pending=savedPending(user.uid),cache=confirmedCache(user.uid);
   let remote;
   try{remote=readRemote(await authServices.getDocFromServer(session.ref));}
   catch(error){
     if(epoch!==authEpoch||authUser?.uid!==user.uid)return;
+    if(!offlineError(error)){
+      authError='Unable to verify cloud access or saved progress. Reconnect or sign in again.';
+      showAuth('load-error');return;
+    }
     const recover=pending||cache;
     if(!recover){authError='Could not load cloud progress. Check your connection and try again.';showAuth('load-error');return;}
     cloud=session;session.revision=recover.revision;session.confirmed=cache?.payload??null;
@@ -1907,13 +1930,20 @@ async function refreshCloud(){
   try{
     const remote=readRemote(await authServices.getDocFromServer(session.ref));
     if(session!==cloud||session.pending!==null)return;
+    if(!remote.payload&&session.revision>0)throw Error('Missing cloud snapshot');
     if(remote.revision!==session.revision&&remote.payload!==null){
       session.revision=remote.revision;session.confirmed=remote.payload;cacheConfirmed(session);
       enterPlayer(parseProgress(remote.payload));
     }
     syncMessage('Cloud progress saved');
     if(session.sharePending)await updateSharedStats(session);
-  }catch{if(session===cloud)syncMessage('Offline · retry cloud sync',true)}
+  }catch(error){
+    if(session!==cloud)return;
+    if(offlineError(error))syncMessage('Offline · retry cloud sync',true);
+    else if(session.pending===null){
+      cloud=null;authError='Unable to verify cloud access. Reconnect or sign in again.';showAuth('load-error');
+    }else syncMessage('Could not verify access · keep this page open and retry',true);
+  }
 }
 function downloadPending(){
   if(!cloud?.pending)return;
@@ -1926,14 +1956,15 @@ async function useLatestCloud(){
   if(!session?.conflict)return;
   try{
     const remote=readRemote(await authServices.getDocFromServer(session.ref));
-    if(session!==cloud||remote.payload===null)throw Error();
+    if(session!==cloud)return;
+    if(remote.payload===null)throw Error();
     // Keep the rejected snapshot as a separate local backup, without replacing the newer cloud record.
     if(!localWrite(accountCacheKey(session.user.uid)+':conflict:'+Date.now(),session.pending)&&!session.downloaded){
       authError='Download the pending copy before continuing. Device storage is unavailable.';renderAuth();return;
     }
     session.confirmed=remote.payload;session.revision=remote.revision;session.pending=null;session.conflict=false;writePending(session);cacheConfirmed(session);
     authError='';enterPlayer(parseProgress(remote.payload));syncMessage('Latest cloud progress loaded');
-  }catch{authError='Could not load the latest version. Please try again.';renderAuth();}
+  }catch{if(session!==cloud)return;authError='Could not load the latest version. Please try again.';renderAuth();}
 }
 function signInError(error){
   return ({'auth/invalid-email':'Enter a valid email address.','auth/weak-password':'Choose a password with at least 12 characters.',
@@ -1943,9 +1974,14 @@ function signInError(error){
     'auth/password-does-not-meet-requirements':'This password does not meet the account requirements. Try a longer, unique password.',
     'auth/network-request-failed':'Connection lost. Check your internet and try again.'})[error?.code]||'Account service unavailable. Please try again.';
 }
+// UX guard only. Provider quotas and server-side policy remain essential.
+let verificationSent=null;
 async function requestVerificationEmail(user){
+  const left=verificationSent&&verificationSent.uid===user.uid?Math.ceil((verificationSent.until-Date.now())/1000):0;
+  if(left>0){authNotice='Check your inbox. You can request another email in '+left+' seconds.';return;}
   try{
     await authServices.sendEmailVerification(user);
+    verificationSent={uid:user.uid,until:Date.now()+60000};
     authNotice='Verification email requested. Allow a few minutes for it to arrive.';
   }catch(error){
     authError=({
@@ -1977,7 +2013,7 @@ function endPreview(){
 }
 function showAuth(view){
   endPreview();
-  authView=view;page='auth';if(sheet.open)sheet.close();stopTimer();renderAuth();window.scrollTo(0,0);
+  authView=view;page='auth';if(helpDialog.open)helpDialog.close();if(sheet.open)sheet.close();stopTimer();renderAuth();window.scrollTo(0,0);
   main.querySelector('h1')?.focus({preventScroll:true});
 }
 function renderAuth(){
@@ -2018,6 +2054,13 @@ function enterLocalDemo(){
 }
 async function observeAuth(user){
   endPreview();
+  if(authUser&&(authUser.uid!==user?.uid||!user?.emailVerified&&cloud)){
+    localRemove(accountCacheKey(authUser.uid));
+    localRemove(noticeKey(authUser.uid));
+    authEmail='';authNotice='';authError='';setupDraft=null;
+    clearFriends();stopFriendWatch();state=load();
+    sheet.replaceChildren();document.querySelector('.profile').replaceChildren();
+  }
   authUser=user;authEpoch++;
   if(!user){cloud=null;cloudNotice='';if(localRead(guestKey)==='yes')enterLocalDemo();else setAuthView('sign-in');return;}
   localRemove(guestKey);
@@ -2041,11 +2084,15 @@ async function submitAuth(form){
   const view=authView;
   const email=form.querySelector('#auth-email').value.trim(),password=form.querySelector('#auth-password')?.value;
   authEmail=email;authError='';authNotice='';
+  if(view==='sign-up'&&(!password||Array.from(password).length<12||password.length>128)){
+    authError='Choose a password with 12 to 128 characters.';renderAuth();return;
+  }
   if(view==='sign-up'&&password!==form.querySelector('#auth-confirm').value){authError='The passwords do not match.';renderAuth();return;}
   authBusy=true;renderAuth();
   try{
     if(view==='reset'){
-      await authServices.sendPasswordResetEmail(authServices.auth,email);
+      try{await authServices.sendPasswordResetEmail(authServices.auth,email);}
+      catch(error){if(error?.code!=='auth/user-not-found')throw error;}
       authNotice='If an account exists for this email, a reset link has been sent.';authView='sign-in';
     }else if(view==='sign-up'){
       const result=await authServices.createUserWithEmailAndPassword(authServices.auth,email,password);
@@ -2068,8 +2115,13 @@ async function signOutAccount(){
   }
   localRemove(guestKey);authNotice='';authError='';authEmail='';
   try{await authServices.signOut(authServices.auth);
-    // Drop only this signed-out account's confirmed cache. Pending/conflict backups stay intact.
-    if(session&&session.pending===null&&session.confirmed!==null)localRemove(accountCacheKey(session.user.uid));
+    // Remove account notices and confirmed cache. Pending/conflict backups stay intact.
+    if(session){
+      localRemove(accountCacheKey(session.user.uid));
+      localRemove(noticeKey(session.user.uid));
+    }
+    authUser=null;authEpoch++;clearFriends();sheet.replaceChildren();
+    document.querySelector('.profile').replaceChildren();
     stopTimer();cloud=null;state=load();setupDraft=null;setAuthView('sign-in');}
   catch{authError='Could not sign out. Please try again.';if(page==='auth')renderAuth();else syncMessage(authError,true);}
 }
@@ -2360,7 +2412,7 @@ function today(){
     ${rows}${opportunity(s)}${actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
 }
 
-function settings(){return `<small>UPSTAT · v0.35</small><h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
+function settings(){return `<small>UPSTAT · v0.36</small><h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
 function showSheet(title,content){
   const topic=sheetHelp[title];
   sheet.innerHTML=`<div class="metric" style="border:0;padding:0"><div class="help-heading sheet-heading"><h2 id="title">${title}</h2>${topic?helpButton(topic):''}</div>
@@ -3206,9 +3258,22 @@ function updateFriendBadge(){
 function stopFriendWatch(){
   if(friendWatchStop)friendWatchStop();friendWatchStop=null;friendWatchSession=null;friendNoticeRows={};friendNoticeAccepted=[];friendNoticeCount=0;updateFriendBadge();
 }
+function validFriendLink(row,uid){
+  const link=row.data();
+  return friendCodeOK(row.id)&&row.id!==uid&&['incoming','outgoing','accepted'].includes(link?.status)
+    &&typeof link.requester==='string'&&link.requester.length>0&&link.requester.length<=22;
+}
+function sharedStats(data){
+  const range=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+  if(!data||typeof data.name!=='string'||!range(data.name.length,1,22)||!validDate(data.week)||
+    !Array.isArray(data.levels)||data.levels.length!==3||!data.levels.every(n=>range(n,1,5))||
+    !range(data.xp,0,10000000)||!range(data.weeklyXP,0,Math.min(1050,data.xp))||!range(data.streak,0,6000))return null;
+  const {name,levels,xp,weeklyXP,week,streak}=data;
+  return {name,levels,xp,weeklyXP,week,streak};
+}
 function applyFriendNotices(snapshot,session){
   if(session!==cloud||session!==friendWatchSession||snapshot.metadata?.hasPendingWrites||snapshot.metadata?.fromCache)return;
-  const rows=Object.fromEntries(snapshot.docs.map(row=>[row.id,row.data().status]));
+  const rows=Object.fromEntries(snapshot.docs.filter(row=>validFriendLink(row,session.user.uid)).map(row=>[row.id,row.data().status]));
   friendNoticeAccepted=friendNoticeAccepted.filter(peer=>rows[peer]==='accepted');
   for(const [peer,status] of Object.entries(rows))if(status==='accepted'&&friendNoticeRows[peer]==='outgoing'&&!friendNoticeAccepted.includes(peer))friendNoticeAccepted.push(peer);
   const changed=JSON.stringify(rows)!==JSON.stringify(friendNoticeRows);
@@ -3277,9 +3342,9 @@ async function loadFriends(quiet=false){
     const uid=session.user.uid;
     const own=await authServices.getDocFromServer(socialRef(uid));
     const links=await authServices.getDocs(authServices.collection(authServices.db,'friendLinks',uid,'peers'));
-    const rows=await Promise.all(links.docs.map(async row=>{
+    const rows=await Promise.all(links.docs.filter(row=>validFriendLink(row,uid)).map(async row=>{
       const link=row.data(),peer=row.id;let stats=null;
-      if(own.exists()&&link.status==='accepted')try{const result=await authServices.getDocFromServer(socialRef(peer));if(result.exists())stats=result.data();}catch{}
+      if(own.exists()&&link.status==='accepted')try{const result=await authServices.getDocFromServer(socialRef(peer));if(result.exists())stats=sharedStats(result.data());}catch{}
       return {peer,status:link.status,requester:link.requester,stats};
     }));
     if(epoch!==friendsEpoch||session!==cloud)return;
