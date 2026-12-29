@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-JyHrFXTHM6I2IhInl+yGFnWGu42Pyj4blTfsSAtgmpA=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-jBLBgUhBmvM7VDrM/Ucq76MUhKSNIHNUKXNc85wOlyw=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.38">
+<meta name="app-version" content="0.40.2">
 
 <style>
 :root{
@@ -120,7 +120,15 @@ dialog[open]{animation-name:rise}
  .btn{padding-inline:10px}.primary{font-size:18px;padding-inline:40px}.primary svg{right:12px}
 }
 main:focus,h1:focus{outline:none}
-.timer{position:sticky;top:env(safe-area-inset-top,0px);background:var(--timer-bg);z-index:1}
+.timer{background:var(--timer-bg)}
+.rest-setup{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.rest-setup select{width:auto;max-width:58%;min-height:44px;font-size:16px}
+.timer .timer-control{grid-template-columns:minmax(0,1.7fr) 1fr 1fr}
+.timer .timer-control select{font-size:16px}
+@media(max-width:380px){
+ .timer .timer-control{grid-template-columns:1fr 1fr}
+ .timer .timer-control label{grid-column:1/-1}
+}
 .task{scroll-margin-top:160px}
 .work{gap:12px}
 .work .task{min-height:62px}
@@ -627,6 +635,34 @@ body.previewing .demo,body.previewing .brand{display:none}
 .invite-url{width:100%;min-width:0}
 @media(max-width:410px){.friends .friend-request{align-items:start;flex-direction:column}.friend-request>div{width:100%}.friend-request>div .btn{flex:1}}
 
+.time-strip{--ink:var(--tone,var(--preview-tone));display:grid;gap:7px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--ink) 10%,#101315);color:var(--ink);font-size:13px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums}
+.time-strip.near{--ink:#ffc477}
+.time-strip>span{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.time-strip b{display:flex;align-items:center;gap:5px;color:#f6f7f9;font-weight:550}
+.time-strip svg{width:14px;height:14px;color:var(--ink)}
+.time-strip i{display:block;background:#090b0c;border-radius:6px;height:5px;overflow:hidden}
+.time-strip i::after{content:"";display:block;width:var(--remaining);min-width:2px;height:100%;background:var(--ink);border-radius:inherit;transition:width .35s ease}
+@media(prefers-reduced-motion:reduce){.time-strip i::after{transition:none}}
+@media(max-width:355px){.time-strip{font-size:12px;padding:7px 8px}}
+.window-live:empty,.tracker-stack:has(.time-strip)+.window{display:none}
+.tracker-stack:has(.time-strip) .tracker{padding-block:10px;gap:7px;min-height:0}
+@media(max-height:700px){.tracker-stack:has(.time-strip) .tracker{padding-block:7px;gap:4px}}
+
+@media(max-height:610px){
+ .tracker-stack:has(.time-strip) .tracker{padding-block:5px;gap:3px}
+ .tracker-stack .time-strip{padding:4px 7px;gap:4px}
+ .time-strip+.tracker-status{display:none}
+ main:has(.time-strip) .top-heading h1{font-size:26px}
+ main:has(.time-strip) .status{margin:0}
+ main:has(.time-strip)>.primary{min-height:48px;padding-block:8px}
+}
+.time-strip.grace{--ink:#ff9895}
+.time-strip.expired{--ink:#efa5a5}
+.time-strip.expired i::after{display:none}
+.window-help{color:var(--muted);font-size:14px}
+.window-help summary,.elite-detail summary{cursor:pointer;padding-block:11px;min-height:42px}
+.window-help small{line-height:1.5}
+.time-strip>span{font-size:clamp(12px,3.4vw,14px)}
 </style>
 </head>
 <body>
@@ -670,15 +706,15 @@ const main=document.querySelector('main');
 const sheet=document.querySelector('dialog');
 const warning=document.querySelector('#warning');
 const helpTopics={
-  weekly:['Weekly goals & levels','On Today, each coloured bar shows progress towards the next level with Level 5 kept across breaks. The weekly count resets each Monday. Tap a tracker to see its tasks and save your daily minimum.','Strength, Cardio and Focus can each count on the same date. Levels reflect recorded habits; weight records and physical performance are separate.'],
+  weekly:['Weekly goals & levels','On Today, each coloured bar shows progress towards the next level with your highest earned level saved. Your hourglass counts down to your next consistency goal. Plan sets a preferred time. You can train outside it and still earn full credit. The weekly count resets each Monday. Tap a tracker to see its tasks and save your daily minimum.','Strength, Cardio and Focus can each count on the same date. Levels reflect recorded habits; weight records and physical performance are separate.'],
   split:['Choosing a strength routine','Full body works the whole body each time. Upper / lower separates the two regions. Push covers chest, shoulders and triceps. Pull covers back and biceps. Legs covers the lower body.','Push / pull / legs needs three strength days. Each area has one main day, so missing one matters more. A fourth day adds full body. Suggestions reflect your experience, goal and schedule.'],
   focus:['Focus & wellbeing','Start with one practice day per week, or choose three or five if you prefer. Open the Focus tracker and tick an activity you have completed.','Any listed activity counts. Multiple activities on one date still count as one practice day. You can change your target later.'],
   tasks:['Working through your checklist','Tap a task to tick it. Tap it again to undo. Use Swap to replace a movement with its alternative for that set; Revert restores the original.','Log sets saves the reps and weight you enter and ticks those sets. Cardio time and distance are optional session totals. Each option keeps its own details until you finish. Only the visible option counts. Complete the minimum tasks to unlock Save daily goal. The optional extras below are your choice.'],
-  timer:['Using the rest timer','Select an interval and tap Start. An active timer shows its running state and remaining time. Pause stops the countdown; Resume continues it.','Your timer resumes with your saved workout after a reload. Reset returns it to the selected interval. The timer is independent of the checklist, so it never blocks saving a completed goal.'],
-  plan:['Managing your plan','Tap a workout’s Move button to move that individual visit. Edit weekly routine changes repeating visits and their strength focus, time or day.','Strength and Cardio can share a day. Saved visits remain in History. Save an open workout before editing the weekly routine.'],
+  timer:['Using the rest timer','Choose 15 seconds to 5 minutes and tap Start below the required exercises. Changing the interval resets the timer. An active timer shows its running state and remaining time. Pause stops the countdown; Resume continues it.','Your timer resumes with your saved workout after a reload. Reset returns it to the selected interval. The timer is independent of the checklist, so it never blocks saving a completed goal.'],
+  plan:['Managing your plan','Tap a workout’s Move button to move that individual visit. Edit weekly routine changes repeating visits and their strength focus, time or day.','Strength and Cardio can share a day. Saved visits remain in History. Unstarted visits can move through the Sunday after their original week. Start another workout any time. Unfinished workouts stay available in Plan.'],
   history:['Reading your history','Open Personal bests to compare recorded loads and reps for the same movement and equipment, or distance and time for the same cardio activity. Expand a workout for details. Download all workouts includes your entire saved workout log, even when filtered. Focus practice stays separate.','Habit XP comes from credited tracker days. Recorded weights describe individual sets and do not automatically increase a physical performance score.'],
-  preview:['Starting a workout','The preview shows the minimum tasks for this workout. Start or resume to tick the exercises, swap a movement or add a weight record.','If the window is upcoming, use Move workout window to choose a suitable date. Extras are optional.'],
-  friends:['Friends & leaderboard','Enable friends to share your display name, tracker levels, total XP, weekly XP and streak. Search for an exact username or share a private link. You both choose to connect. Tap Privacy to change your username, turn off search or unblock someone.','Total XP sets your rank. Equal totals share a place. Weekly XP resets each Monday without affecting rank. Tap a player for levels and streaks. A streak counts consecutive weeks with activity on at least two separate days. Recovery days are included normally. Pausing sharing keeps your connections. A red badge on Friends shows new requests and recently accepted requests while the app is open.'],
+  preview:['Starting a workout','The preview shows the minimum tasks for this workout. Start or resume to tick the exercises, swap a movement or add a weight record.','If the window is upcoming, use Move planned time to choose a suitable date. Extras are optional.'],
+  friends:['Friends & leaderboard','Enable friends to share your display name, active levels, Elite status, total XP, weekly XP and streak. Search for an exact username or share a private link. You both choose to connect. Tap Privacy to change your username, turn off search or unblock someone.','Total XP sets your rank. Equal totals share a place. Weekly XP resets each Monday without affecting rank. Tap a player for levels and streaks. A streak counts consecutive weeks with activity on at least two separate days. Recovery days are included normally. Pausing sharing keeps your connections. A red badge on Friends shows new requests and recently accepted requests while the app is open.'],
   weight:['Recording a weight','Enter the weight used for this particular set in kilograms. Save it to keep a record, or leave the field blank if you do not want to record a weight.','Previous records are a reference. Changing a weight does not automatically set a new target or award XP.']
 };
 const sheetHelp={'Your strength workout':'preview','Your cardio workout':'preview','Your focus practice':'focus','Focus & wellbeing':'focus','Weekly goals & progress':'weekly','Weekly routine':'plan','Edit workout':'plan','Add workout':'plan','Record starting weight':'weight','Record set weight':'weight'};
@@ -705,6 +741,13 @@ helpDialog.addEventListener('click',event=>{
 });
 
 let page='today',deadline=0,restSeconds=120,timerSeconds=120,timerInterval=null,timerPhase='ready';
+const REST_INTERVALS=[15,30,45,60,75,90,105,120,150,180,210,240,270,300];
+function restChoices(){
+  return REST_INTERVALS.map(n=>{
+    const label=n<60?n+' sec':Math.floor(n/60)+' min'+(n%60?' '+n%60+' sec':'');
+    return `<option value="${n}" ${n===restSeconds?'selected':''}>${label}</option>`;
+  }).join('');
+}
 const timerStates={ready:['Ready','Start'],running:['Running','Pause'],paused:['Paused','Resume'],complete:['Rest complete','Restart']};
 // Dates and minutes use the fictional wall clock. Each weekly slot owns one occurrence per week.
 const kinds=BASELINE.map(x=>x.name);
@@ -732,6 +775,7 @@ const validId=id=>typeof id==='string'&&/^20\d\d-\d\d-\d\d-[1-9]\d*$/.test(id)&&
 function valid(d){
   if(d?.version!==13||!validFocus(d.focus,d.date)||typeof d.setupDone!=='boolean'||(d.setupDone&&(!d.avatar||d.person!==3))||(d.pendingRoutine!==undefined&&typeof d.pendingRoutine!=='boolean')||(d.avatar!==undefined&&!validAvatar(d.avatar))||!validDate(d.date)||!timeOK(d.time)||!validDate(d.since)||d.since>d.date||
      !['game','plain'].includes(d.mode)||![0,1,2,3].includes(d.person??0)||(d.person===3&&!d.avatar))return false;
+  if(d.cycle!==undefined&&!validCycle(d.cycle))return false;
   if(d.elitePlans!==undefined&&(!d.elitePlans||typeof d.elitePlans!=='object'||Array.isArray(d.elitePlans)||
     !Object.entries(d.elitePlans).every(([date,plan])=>validDate(date)&&monday(date)===date&&plan&&
       TRACKERS.every(kind=>Number.isInteger(plan[kind])&&plan[kind]>=0&&plan[kind]<=8))))return false;
@@ -759,11 +803,20 @@ function valid(d){
   }
   if(!Array.isArray(d.moves)||new Set(d.moves.map(m=>m.id)).size!==d.moves.length||
      !d.moves.every(m=>validId(m.id)&&validDate(m.date)&&timeOK(m.time)&&d.slots.some(s=>m.id.endsWith('-'+s.key))))return false;
-  if(d.draft===null)return true;
-  const {session,brief,checked,swapped}=d.draft;
+  if(d.parked!==undefined&&!Array.isArray(d.parked))return false;
+  if(d.draft===null)return !d.parked?.length;
+  return [d.draft,...(d.parked||[])].every(draft=>{
+    if(!draft?.session||ids.has(draft.session.id))return false;
+    const ok=validWorkoutDraft(d,draft,ids);
+    ids.add(draft.session.id);
+    return ok;
+  });
+}
+function validWorkoutDraft(d,draft,ids){
+  const {session,brief,checked,swapped}=draft;
   if(!validSlot(session)||!d.slots.some(s=>s.key===session.key&&s.kind===session.kind)||!validId(session.id)||ids.has(session.id)||typeof brief!=='boolean'||!validDate(session.date))return false;
   const list=makeTasks(session,brief),allowed=list.map(t=>t.id);
-  return [checked,swapped].every(values=>Array.isArray(values)&&new Set(values).size===values.length&&values.every(x=>allowed.includes(x)))&&validDraftLoads(d.draft,list)&&validSetData(d.draft,allowed);
+  return [checked,swapped].every(values=>Array.isArray(values)&&new Set(values).size===values.length&&values.every(x=>allowed.includes(x)))&&validDraftLoads(draft,list)&&validSetData(draft,allowed);
 }
 // Focus records voluntary fictional habits, once per activity and simulated day.
 const focusActivities=[
@@ -810,14 +863,71 @@ function focusCredit(){
 function focusIcon(){
   return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/></svg>';
 }
-function tracker({type,title,subtitle,kind,action,status,iconMarkup}){
+// Count local calendar minutes. Extend through the next planned start slot and skip pauses.
+const WINDOW_DAYS=[0,7,4,3,2,2],GRACE_HOURS=[0,48,24,24,24,12];
+function windowMeter(kind){
+  if(kind==='Focus'||paused()||workoutForKind(kind))return null;
+  const goal=weeklyProgress().find(g=>g.kind===kind);
+  if(!goal.target||goal.done>=goal.target)return null;
+  const n=Math.min(5,goal.target),grace=GRACE_HOURS[n]*60;
+  const last=kindRecords(kind).filter(r=>r.date<=state.date).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const c=state.cycle;
+  const origin=last?.date||c?.start||state.since;
+  const start=stamp(origin,last?.time||c?.time||'00:00');
+  const breaks=c?.breaks||[];
+  let limit=start+WINDOW_DAYS[n]*1440,skip=0;
+  for(const [a,b,from='00:00',to='00:00'] of breaks){
+    const gap=Math.max(0,Math.min(now(),stamp(b,to))-Math.max(start,stamp(a,from)));
+    limit+=gap;skip+=gap;
+  }
+  const slots=sessions(shift(origin,Math.floor(skip/1440))).filter(s=>trainingGroup(s.kind)===kind&&!paused(state,s.date,s.time)&&
+    (last?s.date>origin:endAt(s)>start));
+  // A scheduled rest day should never require a make-up session.
+  const planned=slots.find(s=>endAt(s)>start&&s.id.slice(0,10)===monday(s.date));
+  if(planned&&(!last||planned.date>origin)&&(!last||planned.date<=shift(origin,8+Math.ceil(skip/1440)))){
+    limit=Math.max(limit,endAt(planned));
+  }
+  const left=limit-now(),stage=left<=-grace?'expired':left<=0?'grace':left<=(limit-start-skip)/4?'near':'open';
+  const remaining=left>0?left:Math.max(0,left+grace);
+  const pct=Math.max(0,Math.min(100,100*remaining/(left>0?limit-start-skip:grace)));
+  const days=Math.floor(remaining/1440),hours=Math.floor(remaining%1440/60),mins=remaining%60;
+  const time=(days?days+'d'+(hours?' '+hours+'h':''):hours?hours+'h'+(mins?' '+mins+'m':''):mins+'m')+' left';
+  const title=stage==='grace'?'Grace period':stage==='expired'?'Window passed':'Workout window';
+  const value=stage==='expired'?'Restart':time;
+  const label=title+' · '+value;
+  const html=`<span class="time-strip ${stage}" style="--remaining:${pct}%">
+    <span><b><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 2h14M3 18h14M5 2v3q0 3 5 5 5 2 5 5v3M15 2v3q0 3-5 5-5 2-5 5v3"/></svg>${title}</b>${value}</span>
+    <i aria-hidden="true"></i></span>`;
+  return {stage,left,grace,pct,label,html};
+}
+function pauseOptions(){
+  const current=paused();
+  if(current)return showSheet('Training paused',`<p>Resumes ${short(current[1])} at ${current[3]}. Your XP, active levels and unfinished workout are protected. You can resume early.</p>${primary('Resume training','unpause')}`);
+  showSheet('Pause training',`<p>Take a break starting today. Windows and XP stop until you resume. Weeks touched by a pause are left out of level reviews. Your plan and saved progress stay in place.</p>
+    ${[7,14,28].map(n=>button(n+' days · Resume '+short(shift(state.date,n)),'pause-days:'+n)).join('')}
+    <small>You can resume early. No reason is shared with friends.</small>`);
+}
+function changePause(days){
+  beginCycle();
+  const current=paused(),periods=state.cycle.breaks;
+  if(days){
+    if(current||![7,14,28].includes(days)||periods.at(-1)?.[1]>state.date)return;
+    periods.push([state.date,shift(state.date,days),state.time,state.time]);
+    if(timerPhase==='running')toggleTimer();
+  }else if(current){
+    current[1]=state.date;current[3]=state.time;
+    if(current[0]===current[1]&&current[2]===current[3])periods.splice(periods.indexOf(current),1);
+  }else return;
+  sheet.close();save();navigate('today');
+}
+function tracker({type,title,subtitle,kind,action,status,iconMarkup,meter}){
   const rank=trackerRank(kind);
   const valueMarkup=game()?`<span class="tracker-rank"><strong class="tracker-value"><span class="lv">Lv </span>${rank.activeLevel}<span>/5</span></strong><span class="tracker-next">${nextLevelLabel(rank)}</span></span>`:'';
   const rail=game()?`<div class="tracker-rail" aria-hidden="true"><i style="width:${rank.percent}%"></i></div>`:'';
-  return `<button class="tracker ${type}${game()&&rank.renewal?.active?' elite-on':''}" data-action="${action}" aria-label="${title}, ${subtitle}, ${game()?'Level '+rank.activeLevel+' of 5, '+nextLevelCopy(rank)+', ':''}${status}">
+  return `<button class="tracker ${type}${game()&&rank.renewal?.active?' elite-on':''}" data-action="${action}" aria-label="${title}, ${subtitle}, ${game()?'Level '+rank.activeLevel+' of 5, '+nextLevelCopy(rank)+', ':''}${status}${meter?', '+meter.label:''}">
     <span class="tracker-heading"><span class="tracker-icon">${iconMarkup}</span>
     <span class="tracker-name"><b>${title}</b><small>${subtitle}</small></span>${valueMarkup}</span>
-    ${rail}<span class="tracker-status"><span>${status}</span><span class="chevron" aria-hidden="true">›</span></span></button>`;
+    ${rail}${meter?.html||''}<span class="tracker-status"><span>${status}</span><span class="chevron" aria-hidden="true">›</span></span></button>`;
 }
 // XP comes from distinct credited dates per tracker. Rank thresholds are cumulative.
 const TRACKERS=['Strength','Cardio','Focus'];
@@ -868,54 +978,123 @@ function rememberEliteTargets(){
   if(TRACKERS.every(k=>ledger[effective||week][k]===goals[k]))delete ledger[next];
   else ledger[next]=goals;
 }
-function maintenanceFor(kind,dates=trackerDates(kind)){
-  dates=[...new Set(dates)];const current=weekStart(),ledger=state.elitePlans||{},starts=Object.keys(ledger).sort();
-  const weeks=Array.from({length:MAINTENANCE_WINDOW},(_,i)=>{
-    const start=shift(current,(i-MAINTENANCE_WINDOW)*7),end=shift(start,7);
-    const plan=starts.findLast(date=>date<=start);
-    const target=Math.max(1,(ledger[plan||starts[0]]||eliteTargets())[kind]);
-    const done=Math.min(target,dates.filter(d=>d>=start&&d<end).length);
-    return {start,target,done,estimated:!plan};
-  });
+// Reviews are derived from dated activity, so opening the app twice cannot apply a second drop.
+const KEEP=[0,0,0,40,60,75];
+function validCycle(c){
+  return c&&validDate(c.start)&&timeOK(c.time)&&Array.isArray(c.breaks)&&
+    c.breaks.every(pair=>Array.isArray(pair)&&(pair.length===2||pair.length===4&&timeOK(pair[2])&&timeOK(pair[3])))&&c.breaks.every(([from,to,a='00:00',b='00:00'],i)=>validDate(from)&&validDate(to)&&from>=c.start&&
+      stamp(from,a)<stamp(to,b)&&stamp(to,b)-stamp(from,a)<=40320&&
+      (!i||stamp(from,a)>=stamp(c.breaks[i-1][1],c.breaks[i-1][3]||'00:00')))&&
+    Array.isArray(c.elite)&&c.elite.length===3&&c.elite.every(b=>typeof b==='boolean');
+}
+function paused(data=state,date=data.date,time=data.time){
+  const t=stamp(date,time);
+  return data.cycle?.breaks.find(([a,b,from='00:00',to='00:00'])=>t>=stamp(a,from)&&t<stamp(b,to));
+
+}
+function planAt(data,start){
+  const ledger=data.elitePlans||{},keys=Object.keys(ledger).sort();
+  const effective=keys.findLast(d=>d<=start);
+  return ledger[effective||keys[0]]||targetsFor(data.slots,data.focus[data.person??0].target);
+}
+function reviewWeek(data,kind,start,counts){
+  const target=Math.max(1,planAt(data,start)[kind]);
+  return {start,target,done:Math.min(target,counts.get(start)||0)};
+}
+function scoreWeeks(weeks){
   const met=weeks.filter(w=>w.done>0).length;
   const credited=weeks.reduce((n,w)=>n+w.done,0),planned=weeks.reduce((n,w)=>n+w.target,0);
-  const required=Math.ceil(planned*0.75);
-  return {met,credited,planned,required,weeks,active:met>=MAINTENANCE_WEEKS&&credited>=required};
+  const required=Math.ceil(planned*90/100);
+  return {weeks,met,credited,planned,required,active:met===4&&credited>=required};
 }
-function eliteCopy(r){
-  return (r.active?'Elite':'Level 5 earned')+' · '+r.credited+'/'+r.planned+' days · '+r.met+'/4 weeks active';
+function weeklyCounts(dates){
+  const counts=new Map();
+  for(const d of new Set(dates)){const w=monday(d);counts.set(w,(counts.get(w)||0)+1)}
+  return counts;
+}
+function legacyElite(data,kind,date){
+  const dates=trackerDates(kind,data);
+  if(dates.length+data.rankCredit[kind]<44)return false;
+  const counts=weeklyCounts(dates);
+  const old=scoreWeeks([4,3,2,1].map(i=>reviewWeek(data,kind,shift(monday(date),-7*i),counts)));
+  return old.met>=3&&old.credited>=Math.ceil(old.planned*0.75);
+}
+function beginCycle(){
+  if(!state.setupDone||state.cycle)return;
+  state.cycle={start:state.date,time:state.time,breaks:[],elite:TRACKERS.map(k=>legacyElite(state,k,state.date))};
+}
+function standing(data,kind,date,dates,earnedLevel){
+  const c=data.cycle,focus=kind==='Focus',floor=focus?3:2;
+  const start=c?.start||date,week=monday(date),first=shift(monday(start),7);
+  const counts=weeklyCounts(dates);
+  let level=earnedLevel,warning=false,run=0,sinceDrop=Infinity,inactive=0,age=0;
+  const weeks=[];
+  // Ignore partial joining weeks and any week touched by a training pause.
+  for(let w=first;w<week;w=shift(w,7)){
+    const end=shift(w,7);
+    if(c?.breaks.some(([a,b,,to])=>a<end&&(b>w||b===w&&to>'00:00')))continue;
+    const row=reviewWeek(data,kind,w,counts);
+    weeks.push(row);if(weeks.length>4)weeks.shift();
+    age++;sinceDrop++;
+    inactive=row.done?0:inactive+1;
+    if(level<earnedLevel){
+      run=row.done===row.target?run+1:0;
+      if(run>=level-1){level++;run=0;age=0;warning=false;inactive=0;continue}
+    }
+    if(level<=floor)continue;
+    if(age<4){warning=focus&&inactive===3;continue}
+    const r=scoreWeeks(weeks);
+    const below=focus?inactive>=4:r.credited*100<KEEP[level]*r.planned;
+    if(below&&(warning||focus)&&sinceDrop>=4){
+      level--;sinceDrop=0;run=0;warning=false;inactive=0;
+    }else warning=below&&level>floor;
+    if(focus&&inactive===3&&level>floor)warning=true;
+  }
+  const report=scoreWeeks(weeks);
+  const elite=level===5&&(weeks.length<4?(c?c.elite[TRACKERS.indexOf(kind)]:legacyElite(data,kind,date)):report.active);
+  return {activeLevel:level,warning,run,age,remainingWeeks:Math.max(0,4-age),report,elite};
+}
+function trackerRank(kind,data=state,date=data.date){
+  const dates=trackerDates(kind,data).sort(),carry=data.rankCredit[kind],days=dates.length+carry;
+  const earnedLevel=rankForDays(days);
+  // Begin a new level's protection after the actual unlock, even after a long absence.
+  const unlocked=dates[LEVEL_THRESHOLDS[earnedLevel-1]-carry-1];
+  const baseline=data.cycle;
+  const effective=baseline&&unlocked>baseline.start?{...data,cycle:{...baseline,start:unlocked,elite:[false,false,false]}}:data;
+  const review=standing(effective,kind,date,dates,earnedLevel);
+  const base={kind,days,carry,xp:days*XP_PER_DAY,earnedLevel,...review};
+  if(review.activeLevel<earnedLevel){
+    const needed=review.activeLevel-1;
+    return {...base,reclaim:true,needed,percent:Math.round(100*review.run/needed)};
+  }
+  if(earnedLevel===5)return {...base,renewal:{...review.report,active:review.elite},percent:100};
+  const earned=days-LEVEL_THRESHOLDS[earnedLevel-1],needed=LEVEL_THRESHOLDS[earnedLevel]-LEVEL_THRESHOLDS[earnedLevel-1];
+  return {...base,earned,needed,percent:Math.round(100*earned/needed),remaining:needed-earned};
 }
 function eliteDetails(rank){
-  if(!rank.renewal)return '';
-  const r=rank.renewal;
-  return `<details class="elite-detail"><summary>How Elite works</summary>
-    <p>Keep Level 5 for life. Elite is checked each Monday using the last four complete weeks. Reach at least 75% of planned days and log activity in three of those weeks.</p>
-    <small>Current threshold · ${r.required} of ${r.planned} days</small>
+  const r=rank.report;
+  const floor=rank.kind==='Focus'?3:2,level=rank.activeLevel;
+  const policy=level<=floor?'This level is protected.':rank.kind==='Focus'?'Focus drops only after four inactive weeks. Level 3 stays protected.':
+    'Keep '+KEEP[level]+'% of planned days over four full weeks. Two low Monday reviews can cost one active level. Further drops are at least four counted weeks apart.';
+  return `<details class="elite-detail"><summary>How levels work · Best Lv ${rank.earnedLevel}</summary>
+    <p>${policy} Lifetime XP and personal bests stay saved.</p>
+    ${rank.remainingWeeks&&level>floor?'<small>Protected · '+rank.remainingWeeks+' full weeks until review</small>':''}
     ${r.weeks.map(w=>`<div class="ladder-row"><span>Week of ${short(w.start)}</span><b>${w.done} / ${w.target}</b></div>`).join('')}
-    <p>Each week counts up to its target. Goal edits apply to Elite from next Monday. You can earn Elite again after a break.</p>
-    ${r.weeks.some(w=>w.estimated)?'<small>Weeks before target tracking began use your earliest known plan as an estimate.</small>':''}
+    ${rank.reclaim?'<p>Meet your weekly target for '+rank.needed+' consecutive full '+(rank.needed===1?'week':'weeks')+' to regain Level '+(level+1)+'.</p>':''}
+    <p>Elite needs Level 5, 90% of planned days and activity in all four weeks. Each week counts up to its target. Paused weeks are skipped. Target changes apply next Monday.</p>
   </details>`;
 }
-function trackerRank(kind){
-  const dates=trackerDates(kind),carry=state.rankCredit[kind],days=dates.length+carry;
-  const earnedLevel=rankForDays(days);
-  if(earnedLevel===5){
-    const renewal=maintenanceFor(kind,dates);
-    return {kind,days,carry,xp:days*XP_PER_DAY,earnedLevel,activeLevel:5,renewal,percent:100};
-  }
-  const earned=days-LEVEL_THRESHOLDS[earnedLevel-1],needed=LEVEL_THRESHOLDS[earnedLevel]-LEVEL_THRESHOLDS[earnedLevel-1];
-  return {kind,days,carry,xp:days*XP_PER_DAY,earnedLevel,activeLevel:earnedLevel,earned,needed,
-    percent:Math.round(100*earned/needed),remaining:needed-earned};
-}
 function nextLevelLabel(rank){
-  if(rank.earnedLevel===5)return rank.renewal.active?'★ Elite':'Level 5 earned';
+  if(rank.warning)return 'At risk';
+  if(rank.reclaim)return 'Reclaim '+rank.run+'/'+rank.needed;
+  if(rank.earnedLevel===5)return rank.elite?'★ Elite':'Level 5 earned';
   return rank.percent+'% to Lv '+(rank.earnedLevel+1);
 }
 function nextLevelCopy(rank){
-  if(rank.earnedLevel===5){
-    return eliteCopy(rank.renewal);
-  }
-  return rank.percent+'% towards Level '+(rank.earnedLevel+1)+' · '+rank.earned+'/'+rank.needed+' goal days · '+rank.remaining+' more '+(rank.remaining===1?'day':'days');
+  const prefix=rank.warning?'Level at risk · Check your weekly target. ':'';
+  if(rank.reclaim)return prefix+'Best Lv '+rank.earnedLevel+' · Reclaim Lv '+(rank.activeLevel+1)+' · '+rank.run+'/'+rank.needed+' full weeks';
+  if(rank.earnedLevel===5)return prefix+(rank.elite?'★ Elite':'Level 5 earned')+' · '+rank.report.met+'/4 weeks active';
+  return prefix+rank.percent+'% towards Level '+(rank.earnedLevel+1)+' · '+rank.earned+'/'+rank.needed+' goal days · '+rank.remaining+' more '+(rank.remaining===1?'day':'days');
 }
 function levelDetails(kind){
   const rank=trackerRank(kind);
@@ -941,7 +1120,7 @@ function progressionOverview(){
     <p>Earn 50 XP for the first saved minimum in each tracker every date. Combined days can earn up to 150 XP. Extra exercises and duplicate activities do not add XP.</p>
     ${carry?'<small>Includes '+carry.toLocaleString('en-GB')+' XP carried over to preserve your previous level progress.</small>':''}
     <details><summary>Level milestones</summary>${LEVEL_THRESHOLDS.map((days,i)=>`<div class="ladder-row"><b>Level ${i+1}</b><span>${days} goal days · ${(days*XP_PER_DAY).toLocaleString('en-GB')} XP</span></div>`).join('')}
-    <p>Level 5 stays earned. Elite is a separate status for each tracker. Complete 75% of planned days across the last four complete weeks, with activity in at least three weeks. Each week is capped at its target. Reps and weights never change your level.</p><p>These levels track activity habits. Physical performance and wellbeing outcomes are separate.</p></details></section>`;
+    <p>Your best level and lifetime XP stay saved. Active Levels 3, 4 and 5 need 40%, 60% and 75% of planned days over four completed weeks. Two low reviews can lower your active level. Focus only drops after four inactive weeks and keeps Level 3. Elite needs 90% and activity every week. Reps and weights never change your level.</p><p>These levels track activity habits. Physical performance and wellbeing outcomes are separate.</p></details></section>`;
 }
 function recordXP(record){return kindRecords(recordKind(record)).some(r=>r.id===record.id)?XP_PER_DAY:0;}
 
@@ -955,12 +1134,13 @@ function minimumMet(list=tasks()){
 }
 function recordMinimum(r){return r.minimum??r.count;}
 function dailyCard(kind){
-  const draft=state.draft;
-  const active=draft&&trainingGroup(draft.session.kind)===kind;
+  const draft=workoutForKind(kind);
   const todayRecord=state.history.find(r=>r.date===state.date&&trainingGroup(r.name.startsWith('Cardio')?'Cardio':'Strength')===kind);
   if(todayRecord)return {done:recordMinimum(todayRecord),total:recordMinimum(todayRecord),status:'Daily minimum saved'};
-  if(active){
-    const total=minimumTasks().length,done=minimumDone();
+  if(draft){
+    const required=minimumTasks(makeTasks(draft.session,draft.brief));
+    const total=required.length,done=required.filter(t=>draft.checked.includes(t.id)).length;
+    if(draft!==state.draft)return {total,done,status:'Saved · Resume workout'};
     return {total,done,status:done===total?'Minimum reached · Save goal':'In progress · Finish minimum'};
   }
   const candidates=sessions().filter(s=>trainingGroup(s.kind)===kind);
@@ -968,7 +1148,11 @@ function dailyCard(kind){
     candidates.find(s=>phase(s)==='Missed'&&missed(s.kind)?.id===s.id);
   if(next){
     const required=minimumTasks(makeTasks(next,returning())).length;
-    return {done:0,total:required,status:statusFor(next.kind)};
+    const meter=phase(next)==='Available';
+    const status=meter?windowLabel(next)+' · '+sessionMinutes(next)+' min session':
+      phase(next)==='Missed'&&next.date===state.date?'Window passed · Start or move':
+      next.date===state.date?'Planned · '+next.time:statusFor(next.kind);
+    return {done:0,total:required,status,meter};
   }
   const future=candidates.find(s=>phase(s)==='Scheduled');
   return {done:0,total:0,status:future?'Next · '+short(future.date)+' '+future.time:'No goal scheduled today'};
@@ -977,10 +1161,11 @@ function activityTracker(kind){
   const card=dailyCard(kind);
   const goal=weeklyProgress().find(g=>g.kind===kind);
   const target=goal.target,count=goal.done;
+  const meter=windowMeter(kind);
   const weekly=target?'Week '+count+'/'+target:'No weekly goal';
   const subtitle=card.total?weekly+' · Today '+card.done+'/'+card.total:weekly;
   return tracker({type:kind==='Strength'?'strength':'fitness',title:kind==='Strength'?'Strength':'Cardio',
-    subtitle,kind,action:'tracker:'+kind,status:target&&count>=target?'Weekly minimum met':card.status,
+    subtitle,kind,meter,action:'tracker:'+kind,status:paused()?'Training paused':target&&count>=target?'✓ Week secured':card.status,
     iconMarkup:icon(kind==='Strength'?0:1)});
 }
 function workoutTrackers(){
@@ -988,7 +1173,7 @@ function workoutTrackers(){
   return '<div class="tracker-stack">'+activityTracker('Strength')+activityTracker('Cardio')+tracker({
     type:'focus',title:'Focus',subtitle:'Week '+focusCredit()+'/'+focus.target,
     kind:'Focus',action:'focus-preview',
-    status:focus.logs.some(log=>log.date===state.date)?'Today’s practice saved':focusDays()>=focus.target?(weeklyGoalsMet()===3?'All three goals met':'Focus goal reached'):state.avatar?(state.avatar.focusPreference==='personal'?'Choose a wellbeing activity':'Preferred · '+selectedFocus(state.avatar).title):focusDays()+' of '+focus.target+' days · Log an activity',iconMarkup:focusIcon()
+    status:paused()?'Training paused':focus.logs.some(log=>log.date===state.date)?'Today’s practice saved':focusDays()>=focus.target?(weeklyGoalsMet()===3?'All three goals met':'Focus goal reached'):state.avatar?(state.avatar.focusPreference==='personal'?'Choose a wellbeing activity':'Preferred · '+selectedFocus(state.avatar).title):focusDays()+' of '+focus.target+' days · Log an activity',iconMarkup:focusIcon()
   })+'</div>';
 }
 
@@ -1026,6 +1211,7 @@ function focusSheet(feedback=''){
     <p>These sample logs support habit awareness. If practising a relaxation activity feels uncomfortable, stop. For individual mental health or heat-exposure questions, seek qualified guidance.</p></details></section>`);
 }
 function changeFocus(action,id){
+  if(paused()&&action==='focus-log')return;
   const profile=focusProfile(),before=trackerRank('Focus');
   if(action==='focus-target'){
     const target=Number(id);
@@ -1879,7 +2065,8 @@ function flushCloud(session=cloud){
   if(!session||session!==cloud||session.conflict)return Promise.resolve(false);
   if(session.flush)return session.flush;
   if(session.pending===null)return Promise.resolve(true);
-  session.flush=(async()=>{
+  // Assign the in-flight promise before validation can throw and clear it.
+  session.flush=Promise.resolve().then(async()=>{
     try{
       while(session===cloud&&session.pending!==null&&!session.conflict){
         const payload=session.pending,expected=session.revision;
@@ -1906,7 +2093,7 @@ function flushCloud(session=cloud){
       }
       return false;
     }finally{session.flush=null;}
-  })();
+  });
   return session.flush;
 }
 function enterPlayer(data){
@@ -1914,7 +2101,10 @@ function enterPlayer(data){
   if(state.draft)restoreTimer();
   if(state.setupDone)navigate('today');else beginSetup();
   updateCloudStatus();
-  if(cloud&&state.setupDone)promptForHandle(cloud);
+  if(cloud&&state.setupDone){
+    promptForHandle(cloud);
+    if(state.cycle&&cloud.confirmed&&!cloud.pending&&!cloud.conflict&&JSON.parse(cloud.confirmed).date!==state.date)updateSharedStats(cloud);
+  }
 }
 function updateCloudStatus(){
   const status=document.getElementById('cloud-status');
@@ -1963,9 +2153,12 @@ async function refreshCloud(){
   const session=cloud;
   if(!session||session.conflict)return;
   if(session.pending!==null){await flushCloud(session);return;}
+  const startedAtRevision=session.revision;
+  // A save or a second refresh may finish while this read is in flight.
+  const superseded=()=>session!==cloud||session.conflict||session.revision!==startedAtRevision;
   try{
     const remote=readRemote(await authServices.getDocFromServer(session.ref));
-    if(session!==cloud||session.pending!==null)return;
+    if(superseded()||session.pending!==null||remote.revision>0&&remote.revision<startedAtRevision)return;
     if(!remote.payload&&session.revision>0)throw Error('Missing cloud snapshot');
     if(remote.revision!==session.revision&&remote.payload!==null){
       session.revision=remote.revision;session.confirmed=remote.payload;cacheConfirmed(session);
@@ -1974,7 +2167,7 @@ async function refreshCloud(){
     syncMessage('Cloud progress saved');
     if(session.sharePending)await updateSharedStats(session);
   }catch(error){
-    if(session!==cloud)return;
+    if(superseded())return;
     if(offlineError(error))syncMessage('Offline · retry cloud sync',true);
     else if(session.pending===null){
       cloud=null;authError='Unable to verify cloud access. Reconnect or sign in again.';showAuth('load-error');
@@ -2064,7 +2257,7 @@ function renderAuth(){
   else if(authView==='unavailable'){title='Welcome to UPSTAT';copy=cloudAllowed?'The account service could not load.':'Try a workout with Alex or set up your own player on this device.';content=action('Continue on this device','auth-local',true)+(cloudAllowed?action('Retry connection','auth-connect'):'');}
   else if(authView==='verify'){
     title='Verify your email';copy='Open the verification link, then return to UPSTAT to continue.';
-    content=`<p class="auth-email">${escapeText(authUser?.email||authEmail)}</p>${action('I’ve verified my email','auth-verified',true)}${action('Resend verification email','auth-resend')}<small>Can’t find it? Check Spam or Junk and search for “Verify your email”. Check the address above before resending.</small>${action('Sign out to use another address','auth-signout')}`;
+    content=`<p class="auth-email">${escapeText(authUser?.email||authEmail)}</p>${action('I’ve verified my email','auth-verified',true)}${action('Resend verification email','auth-resend')}<small>Can’t find it? Check Spam or Junk for “Verify your email”. UPSTAT emails may show our Firebase name, player-one-edb34. Check the address above before resending.</small>${action('Sign out to use another address','auth-signout')}`;
   }else if(authView==='load-error'){title='Couldn’t load progress';copy='Your account is signed in. Reconnect to retrieve its saved profile.';content=action('Try again','auth-load',true)+action('Sign out','auth-signout');}
   else if(authView==='import'){title='Your saved player';copy='This account has no cloud progress yet.';content=action('Copy device progress to account','auth-import',true)+action('Create a new player','auth-new')+action('Sign out','auth-signout');}
   else if(authView==='conflict'){title='Progress updated elsewhere';copy='A newer save is available on your account. Your pending device copy will be kept separately.';content=action('Download pending copy','auth-download')+action('Load latest cloud progress','auth-latest',true)+action('Sign out','auth-signout');}
@@ -2131,7 +2324,7 @@ async function submitAuth(form){
     if(view==='reset'){
       try{await authServices.sendPasswordResetEmail(authServices.auth,email);}
       catch(error){if(error?.code!=='auth/user-not-found')throw error;}
-      authNotice='If an account exists for this email, a reset link has been sent.';authView='sign-in';
+      authNotice='If an account exists for this email, a reset link has been sent. Check Spam or Junk for “Reset your password”. The sender may appear as player-one-edb34.';authView='sign-in';
     }else if(view==='sign-up'){
       const result=await authServices.createUserWithEmailAndPassword(authServices.auth,email,password);
       authUser=result.user;
@@ -2198,7 +2391,7 @@ let state=applyLiveClock(load());
 if(snapshot===null||rankMigrated)save();
 function save(){
   if(previewing)return;
-  rememberEliteTargets();
+  beginCycle();rememberEliteTargets();
   if(cloud){queueCloudSave();return;}
   if(volatile)return;
   try{
@@ -2237,8 +2430,9 @@ function persistTimer(){
 function restoreTimer(){
   const t=state.draft?.rest;
   stopTimer();
-  if(!t||![30,60,120,180].includes(t.restSeconds)||!Number.isInteger(t.timerSeconds)||t.timerSeconds<0||t.timerSeconds>t.restSeconds)return;
+  if(!t||!REST_INTERVALS.includes(t.restSeconds)||!Number.isInteger(t.timerSeconds)||t.timerSeconds<0||t.timerSeconds>t.restSeconds)return;
   restSeconds=t.restSeconds;timerSeconds=t.timerSeconds;
+  if(t.timerPhase==='complete'||timerSeconds===0){timerSeconds=0;timerPhase='complete';return}
   if(t.timerPhase==='paused'){timerPhase='paused';return}
   if(t.timerPhase!=='running'||!Number.isFinite(t.deadline))return;
   if(t.deadline<=Date.now()){timerSeconds=0;timerPhase='complete';return}
@@ -2359,11 +2553,11 @@ function makeTasks(s,brief){
   return [...core,{id:'c3',name:preference?'Extra · '+cardioLabel({...s,brief}):'Additional cardio',swap:'Alternative cardio',sets:'Self-chosen example',description:'Optional activity',required:false}];
 }
 const tasks=()=>makeTasks(state.draft.session,state.draft.brief);
-function sessions(){
+function sessions(anchor=state.date){
   const list=[];
   const completed=new Set(state.history.map(r=>r.id));
   for(const slot of state.slots){
-    const weeks=new Set([-1,0,1,2,3].map(offset=>shift(weekStart(),offset*7)));
+    const weeks=new Set([-1,0,1,2,3].map(offset=>shift(monday(anchor),offset*7)));
     for(const move of state.moves){
       if(move.id.endsWith('-'+slot.key))weeks.add(move.id.slice(0,10));
     }
@@ -2371,14 +2565,18 @@ function sessions(){
       const id=week+'-'+slot.key;
       const move=state.moves.find(m=>m.id===id);
       const date=move?.date??shift(week,slot.day);
-      if(date<state.since||date<slot.effective||completed.has(id)||date<shift(state.date,-6))continue;
+      if(week<shift(monday(anchor),-7)&&date<monday(anchor))continue;
+      if(date<state.since||date<slot.effective||completed.has(id)||date<shift(monday(anchor),-7))continue;
       list.push({...slot,id,date,time:move?.time??slot.time,moved:!!move});
     }
   }
   return list.sort((a,b)=>startAt(a)-startAt(b));
 }
+function savedWorkout(id){
+  return state.draft?.session.id===id?state.draft:state.parked?.find(d=>d.session.id===id);
+}
 function phase(s){
-  if(state.draft?.session.id===s.id)return 'In progress';
+  if(savedWorkout(s.id))return 'In progress';
   if(now()<startAt(s))return 'Scheduled';
   if(now()<endAt(s))return 'Available';
   return 'Missed';
@@ -2429,33 +2627,32 @@ function opportunity(s){
   if(!s)return '';
   const phaseName=phase(s);
   const active=startAt(s)<=now()&&now()<endAt(s);
-  const left=endAt(s)-now();
-  const remaining=(left>=60?Math.floor(left/60)+'h ':'')+(left%60?left%60+'m':'');
   const restart=returning()&&s.date<state.date&&!state.draft;
   const label=restart?'Start today':active?windowLabel(s):short(s.date)+' · '+s.time;
-  const progress=active?`<div class="track" aria-label="Suggested window elapsed"><i style="width:${100*(now()-startAt(s))/s.span}%"></i></div>`:'';
-  return `<div class="window"><div class="meta"><span>${icon(4)}${label}</span><span>${icon(5)}${sessionMinutes(s)} min</span></div>
-    ${progress}<small>${restart?'Return · '+samplePurpose(s,true):active?'Flexible window · '+remaining.trim()+' left':phaseName==='Missed'?'Window passed · Start later or move in Plan':phaseName==='In progress'?'Your progress is saved':'Next window · '+samplePurpose(s,returning()&&s.date<=state.date)}</small></div>`;
+  const note=state.draft?'Your progress is saved':restart?'Return · '+samplePurpose(s,true):active?
+    'Start later if needed · Same credit':phaseName==='Missed'?'Window passed · Start now or move in Plan':'Next window · '+samplePurpose(s,returning()&&s.date<=state.date);
+  return `<div class="window"><div class="meta"><span>${icon(4)}${label}</span><span>${icon(5)}${sessionMinutes(s)} min</span></div><small>${note}</small></div>`;
 }
 function today(){
   const s=focusSession(),done=currentRecord(),gap=returning();
   const saved=done&&!state.draft;
   const open=available();
-  const status=state.draft?type()+' in progress':open?trainingGroup(open.kind)+' available':saved?'Training saved today':gap?'Return day · Progress kept':
-    missed()?'Missed window':s?.date===state.date?'Coming up':'Planned recovery';
+  const status=paused()?'Training paused':state.draft?type()+' in progress':open?trainingGroup(open.kind)+' available':saved?'Training saved today':gap?'Return day · Progress kept':
+    s?.date===state.date&&phase(s)==='Scheduled'?'Coming up':missed()?'Flexible start':'Planned recovery';
   const rows=workoutTrackers();
   return `<div class="help-heading top-heading"><h1>${gap?'Welcome back':'Hi'}, ${escapeText(person().name)}</h1>${helpButton('weekly')}</div>
     <div class="status">${status}<span class="clock">${liveClockLabel()}</span></div>
     ${`<button class="goal-summary weekly-link" data-action="info3"><span>${game()?`<span class="xp-total">${totalXP().toLocaleString('en-GB')} XP</span>`:who()===3&&state.avatar?goalFor(state.avatar).title:'Weekly goals'}</span><strong>${weeklyGoalsMet()}/3 weekly goals ›</strong></button>`}
-    ${rows}${opportunity(s)}${actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
+    ${rows}${paused()?'<div class="window"><small>Levels protected · Resumes '+short(paused()[1])+' · '+paused()[3]+'</small></div>'+primary('Resume training','unpause'):opportunity(s)+actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
 }
 
-function settings(){return `<small>UPSTAT · v0.38</small>${cloud?button('Username & privacy','friends-settings'):''}<h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
+function settings(){return `<small>UPSTAT · v0.40.2</small>${cloud?button('Username & privacy','friends-settings'):''}${button(paused()?'Training paused · Resume options':'Pause training','pause-menu')}<h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
 function showSheet(title,content){
   const topic=sheetHelp[title];
   sheet.innerHTML=`<div class="metric" style="border:0;padding:0"><div class="help-heading sheet-heading"><h2 id="title">${title}</h2>${topic?helpButton(topic):''}</div>
     <button class="close" data-action="close" autofocus>Close</button></div>${content}`;
-  if(!sheet.open){sheet.showModal();sheet.scrollTop=0}
+  if(!sheet.open)sheet.showModal();
+  sheet.scrollTop=0;
 }
 function popup(action){
   if(action==='settings')return showSheet('Settings',settings());
@@ -2465,20 +2662,23 @@ function popup(action){
   return showSheet(displayKind(kind),rankDetails(i===1?'Cardio':'Strength')+'<p>Workout levels reflect activity completed.</p>'+actionFor(focusSession()));
 }
 // Preview the actual occurrence (including its frozen draft and substitutions).
+function workoutForKind(kind){
+  return [state.draft,...(state.parked||[])].find(d=>d&&trainingGroup(d.session.kind)===kind);
+}
 function previewSession(kind){
-  const active=state.draft?.session;
-  if(active&&trainingGroup(active.kind)===kind)return active;
+  const active=workoutForKind(kind);
+  if(active)return active.session;
   const list=sessions().filter(s=>trainingGroup(s.kind)===kind);
   return list.find(s=>phase(s)==='Available')||
     list.find(s=>s.date===state.date&&phase(s)==='Scheduled')||
     list.find(s=>phase(s)==='Missed'&&missed(s.kind)?.id===s.id)||
     list.find(s=>phase(s)==='Scheduled');
 }
-function previewRows(list,active){
+function previewRows(list,draft){
   return list.map(t=>{
-    const done=active&&state.draft.checked.includes(t.id);
-    const name=active?taskName(t):t.name;
-    const load=active?draftLoad(t.id):null;
+    const done=draft?.checked.includes(t.id);
+    const name=draft?.swapped.includes(t.id)?t.swap:t.name;
+    const load=draft?.loads?.[t.id]??null;
     return `<div class="preview-task"><span class="preview-check ${done?'complete':''}" aria-hidden="true">${done?'✓':'○'}</span>
       <div><b>${escapeText(name)}</b><small>${t.description==='Sample set'?'':escapeText(t.description)+' · '}${escapeText(t.sets)}${load!==null?' · '+load+' kg logged':''}</small></div></div>`;
   }).join('');
@@ -2492,30 +2692,36 @@ function workoutPreview(kind){
     return;
   }
   const active=state.draft?.session.id===session.id;
-  const brief=active?state.draft.brief:returning()&&session.date<=state.date;
-  const list=active?tasks():makeTasks(session,brief);
-  const required=minimumTasks(list),done=active?minimumDone(list):0;
+  const draft=savedWorkout(session.id);
+  const brief=draft?draft.brief:returning()&&session.date<=state.date;
+  const list=makeTasks(session,brief);
+  const required=minimumTasks(list),done=required.filter(t=>draft?.checked.includes(t.id)).length;
   const extra=list.filter(t=>!t.required);
   const scheduled=session.date>state.date;
-  const blocked=state.draft&&!active;
-  const status=blocked?'Another workout is in progress':active?'In progress · '+done+'/'+required.length:
-    scheduled?'Upcoming · '+short(session.date):brief?'Return today · Progress kept':phase(session)==='Missed'?'Window passed · Start later':'Workout available';
-  const controls=blocked?primary('Resume active workout','start'):
+  const blocked=!!state.draft&&!active;
+  const status=blocked&&draft?'Saved · '+done+'/'+required.length:blocked?'Another workout is in progress':active?'In progress · '+done+'/'+required.length:
+    scheduled?'Upcoming · '+short(session.date):brief?'Return today · Progress kept':phase(session)==='Missed'?'Window passed · Start anytime':phase(session)==='Available'?'Open now':'Workout available';
+  const controls=blocked?(scheduled?primary('Move planned time','move:'+session.id):
+    primary(savedWorkout(session.id)?'Resume workout':'Start workout','start:'+session.id)):
     active?primary('Resume workout','start'):
-    scheduled?primary('Move workout window','move:'+session.id):
+    scheduled?primary('Move planned time','move:'+session.id):
     primary(completedKindToday(kind)?'Start additional workout':'Start workout','start:'+session.id);
+  const frequency=Math.min(5,Math.max(1,goal.target));
   const credit=goal.done>=goal.target?'Weekly minimum met':'Week '+goal.done+'/'+goal.target+' days';
   showSheet(heading,`<section class="window-preview ${kind==='Strength'?'strength':'fitness'}">
     <div class="preview-banner"><div><span class="preview-eyebrow">${status}</span><h2>${samplePurpose(session,brief)}</h2><small>${brief&&session.date<state.date?'Flexible today':windowLabel(session)} · ${brief?15:session.minutes} min estimate</small></div>
       <span class="preview-badge">${credit}</span></div>
+    <div class="window-live" data-window-kind="${kind}" data-phase="${phase(session)}">${windowMeter(kind)?.html||''}</div>
+    <details class="window-help"><summary>How your workout window works</summary><small>${goal.target} days a week · ${WINDOW_DAYS[frequency]} days to train, then ${GRACE_HOURS[frequency]} hours of grace. Your next scheduled slot can extend this. After expiry you can still start or move a visit. Monday reviews use completed days, never missed timers.</small></details>
     ${previewLevel(kind)}
     <h2>${kind==='Strength'?(session.focus&&session.focus!=='full'?samplePurpose(session)+' minimum':'Full-body minimum'):'Workout minimum'} <span>${done}/${required.length}</span></h2>
-    ${previewRows(required,active)}
+    ${previewRows(required,draft)}
+    ${!blocked&&!scheduled&&!active?'<label class="rest-setup">Set rest timer<select id="preview-rest">'+restChoices()+'</select></label>':''}
     ${controls}
-    ${scheduled&&!blocked?'<small>Choose today or another suitable date to open this workout.</small>':'<small>Tick the minimum tasks during the workout. Extras are optional.</small>'}
-    ${extra.length?`<details class="preview-extras"><summary>Optional extras · ${extra.length}</summary>${previewRows(extra,active)}</details>`:''}
+    ${scheduled?'<small>Choose today or another suitable date to open this workout.</small>':'<small>Plan times are flexible. Late workouts earn the same XP. Extras are optional.</small>'}
+    ${extra.length?`<details class="preview-extras"><summary>Optional extras · ${extra.length}</summary>${previewRows(extra,draft)}</details>`:''}
 
-    ${!active&&!blocked&&!scheduled?button('Move this window','move:'+session.id):''}
+    ${!savedWorkout(session.id)&&!scheduled?button('Move workout','move:'+session.id):''}
     <small>Suggested workout tasks. These habit minimums are illustrative and do not represent the full weekly physical activity guidelines.</small>
   </section>`);
 }
@@ -2720,18 +2926,19 @@ function workout(){
     <div><h1>${state.draft.session.focus||type()==='Cardio'?samplePurpose(state.draft.session,state.draft.brief)+(state.draft.brief?' · Return':''):displayRecord(sessionName())}</h1><small>${state.draft.session.goal==='muscle'?'Muscle-building focus · ':''}Workout · ${duration()} min estimate · <span id="workout-date">${short(state.date)}</span></small></div>
     <div><h2 id="current" aria-live="polite"></h2><p id="count"></p></div>
     ${bar(0)}
+    <div>${helpHeading("Today’s minimum","tasks","section-label")}${type()!=='Cardio'?'<small>Tick a task or log the sets you finished. Extra sets don’t change XP.</small>':''}${taskRows(required)}</div>
+    ${primary('Save daily goal','finish',true)}
+    <small id="save-note">Complete the minimum to earn today's credit.</small>
+    ${type()==='Cardio'?'<button class="btn" data-action="cardio-log" id="cardio-log"></button>':''}
     <div class="timer" data-state="${timerPhase}" aria-label="Rest timer">
       <div class="timer-heading"><div class="timer-reading"><div class="help-heading timer-help"><small>Rest timer</small>${helpButton('timer')}</div><strong role="timer" id="time">${timerLabel()}</strong></div>
         <span class="timer-state" id="timer-state" role="status">${timerStates[timerPhase][0]}</span></div>
       <div class="timer-rail" aria-hidden="true"><i></i></div>
-      <div class="timer-control"><label>Interval<select id="rest-choice" aria-label="Rest timer interval">${[30,60,120,180].map(n=>`<option value="${n}" ${n===restSeconds?'selected':''}>${n===30?'30 sec':n/60+' min'}</option>`).join('')}</select></label>
+      <div class="timer-control"><label>Interval<select id="rest-choice" aria-label="Rest timer interval">${restChoices()}</select></label>
         ${button(timerStates[timerPhase][1],'timer-toggle')}${button('Reset','timer-reset')}</div></div>
-    <div>${helpHeading("Today’s minimum","tasks","section-label")}${type()!=='Cardio'?'<small>Tick a task or log the sets you finished. Extra sets don’t change XP.</small>':''}${taskRows(required)}</div>
-    ${type()==='Cardio'?'<button class="btn" data-action="cardio-log" id="cardio-log"></button>':''}
-    ${primary('Save daily goal','finish',true)}
-    <small id="save-note">Complete the minimum to earn today's credit.</small>
     ${extra.length?`<details class="extras"><summary>Optional extras <span id="extras-count"></span></summary>
       <p>Only if you choose. Extras are recorded in History and earn no additional daily credit.</p>${taskRows(extra)}</details>`:''}
+    ${button('Discard unfinished workout','discard-open')}
     ${state.avatar?`<details><summary>Why this session?</summary>${type()==='Strength'&&!state.pendingRoutine?'<p>'+routineRationale(state.avatar)+'</p>':''}<p>${movementRationale(type())}</p><p>These are general movement examples.</p></details>`:''}</section>`;
 }
 function refreshWorkout(){
@@ -2795,7 +3002,7 @@ function timerTick(){
 document.addEventListener('change',event=>{
   if(page!=='workout'||event.target.id!=='rest-choice')return;
   const selected=Number(event.target.value);
-  if(![30,60,120,180].includes(selected))return;
+  if(!REST_INTERVALS.includes(selected))return;
   if(stale())return;restSeconds=selected;stopTimer();persistTimer();timerTick();
 });
 function toggleTimer(){
@@ -2865,31 +3072,46 @@ function summary(fresh){
     ${recordFeedback(highlights)}
     <small>${earned?'One tracker day credited.':'This tracker’s daily credit is already saved.'}</small>${nextInfo()}${available()?primary('Start '+trainingGroup(available().kind).toLowerCase(),'start:'+available().id):primary('Back to today','today')}${button('View plan','plan','selected')}</section>`;
 }
+function weeklyAccountability(){
+  const start=weekStart(),last=shift(start,-7);
+  const completed=week=>state.history.filter(r=>r.date>=week&&r.date<shift(week,7)&&r.date<=state.date).length;
+  const goals=weeklyProgress().filter(g=>g.kind!=='Focus');
+  const count=completed(start);
+  const summary=goals.map(g=>g.kind+' '+g.done+'/'+g.target).join(' · ');
+  const note=!count&&state.date>=shift(start,4)?'No workouts saved yet. Start one when you’re ready.':'Only workouts saved by Sunday count this week.';
+  return `<div><strong>${summary} days</strong><small>${paused()?'Training paused':note}</small>
+    ${state.since<start?'<small>Last week · '+completed(last)+' workouts saved</small>':''}</div>`;
+}
 function sessionRow(s){
   const label=phase(s);
   const active=s.date===state.date||label==='Available'||label==='Missed'||label==='In progress';
   return `<div class="day"><div class="entry"><b><span class="swatch" style="background:${BASELINE[kinds.indexOf(s.kind)].colour}"></span>${samplePurpose(s,returning()&&active)}</b>
-    <small>${s.moved?'Moved · ':''}${label} · ${sessionMinutes(s)} min<span>${windowLabel(s)}</span></small></div>
-    ${active&&(!state.draft||state.draft.session.id===s.id)?button(state.draft?'Resume':'Start','start:'+s.id,'selected'):''}
-    ${state.draft?'':button('Move','move:'+s.id)}</div>`;
+    <small>${s.moved?'Moved · ':''}${label==='Missed'&&s.date===state.date?'Flexible today':label} · ${sessionMinutes(s)} min<span>${windowLabel(s)}</span></small></div>
+    ${active?button(savedWorkout(s.id)?'Resume':'Start','start:'+s.id,'selected'):''}
+    ${savedWorkout(s.id)?'':button('Move','move:'+s.id)}</div>`;
 }
 let weekOffset=0;
 function calendar(){
   const start=shift(weekStart(),weekOffset*7);
   const list=sessions();
-  const late=missed();
+  const previous=list.filter(s=>s.date<start&&phase(s)==='Missed'&&s.id.slice(0,10)===shift(start,-7));
+  const open=[state.draft,...(state.parked||[])].filter(d=>d&&d.session.date<start);
   return `<section class="stack"><div class="help-heading top-heading"><h1>Plan</h1>${helpButton('plan')}</div>
     <div class="row">${[0,1].map(i=>button(i?'Next week':'This week','week:'+i,i===weekOffset?'selected':'')).join('')}</div>
     <div><h2>${short(start)} – ${short(shift(start,6))}</h2>
     <small>${goalDayCount(state.slots)} weekly training days · ${state.slots.length} sessions · All windows are flexible</small><small>Local time · ${escapeText(deviceZone())}</small></div>
-    ${state.draft?'<small>Save your open workout to edit the routine.</small>':button('Edit weekly routine','routine','selected')}
+    ${!weekOffset?weeklyAccountability():''}
+    ${!weekOffset&&open.length?'<div><h2>Unfinished workouts</h2>'+open.map(d=>sessionRow(d.session)).join('')+'</div>':''}
+    ${state.draft?'<small>Finish or discard open workouts before editing your weekly routine. You can still start another workout.</small>':button('Edit weekly routine','routine','selected')}
     <div>${Array.from({length:7},(_,i)=>{
       const date=shift(start,i),visits=state.history.filter(r=>r.date===date),planned=list.filter(s=>s.date===date),focus=focusProfile().logs.some(l=>l.date===date);
       return `<div class="day ${date===state.date?'now':''}"><span class="date">${date===state.date?'Today':format(date,{weekday:'short',day:'numeric'})}</span>
         <div class="entry">${visits.map(r=>'<b>✓ '+recordLabel(r)+'</b><small>Saved '+(r.time||'')+'</small>').join('')}
         ${planned.length>1?'<small>'+planned.reduce((n,s)=>n+sessionMinutes(s),0)+' min total · '+planned.length+' sessions</small>':''}${planned.map(sessionRow).join('')}${focus?'<small>✓ Focus practice</small>':''}${planned.length||visits.length||focus?'':date<state.date?'—':'Planned recovery'}</div></div>`;
     }).join('')}</div>
-    ${late&&late.date<start&&!weekOffset?'<h2>Previous window · '+short(late.date)+'</h2>'+sessionRow(late):''}
+    ${!weekOffset&&previous.length?`<details><summary>Last week · ${previous.length} unstarted</summary>
+      <small>Optional until Sunday. There’s no backlog to clear. Finishing now counts this week.</small>
+      ${previous.map(sessionRow).join('')}</details>`:''}
 
     <small>Strength, Cardio and Focus can all count on the same date. ${game()?'Extra sessions of the same type on one date do not add XP.':'Each tracker credits one day per date.'}</small></section>`;
 }
@@ -2909,7 +3131,7 @@ function edit(key){
     options('Cardio activity','slot-cardio',cardioChoices,s.cardioPreference||state.avatar.cardioPreference).replace('<label>',`<label ${s.kind!=='Cardio'?'hidden':''}>`)+
     options('Strength session focus','strength-focus',STRENGTH_FOCUSES.map(f=>[f,focusLabels[f]]),s.focus||'full').replace('<label>',`<label ${s.kind!=='Strength'?'hidden':''}>`)+
     `<label>Start time<input type="time" id="timeInput" required value="${s.time}"></label>`+
-    options('Flexible window','span',[60,120,180,240].map(n=>[n,n/60+' h']),s.span)+
+    options('Preferred time slot','span',[60,120,180,240].map(n=>[n,n/60+' h']),s.span)+
     options('Session estimate','minutes',[15,20,25,30,40,45].map(n=>[n,n+' min']),s.minutes)+
     '<p id="routine-error" role="alert" class="plan-error" hidden></p>'+primary('Save routine','apply:'+key)+(key&&state.slots.length>2?button('Remove workout','remove:'+key):'')+
     '<small>Applies from today to unsaved visits. Editing this day clears its one-off moves.</small>');
@@ -2917,17 +3139,34 @@ function edit(key){
 function move(id){
   const s=sessions().find(x=>x.id===id);
   if(!s)return;
-  const dates=Array.from({length:8},(_,i)=>shift(state.date,i)).map(d=>[d,format(d)]);
-  if(s.date>dates.at(-1)[0])dates.push([s.date,format(s.date)]);
-  showSheet('Move '+displayKind(s.kind),options('One-off date','moveDate',dates,s.date)+
+  const dates=Array.from({length:14},(_,i)=>shift(weekStart(),i))
+    .filter(d=>d<=shift(id.slice(0,10),13))
+    .filter(d=>d>=state.date).map(d=>[d,(d===state.date?'Today · ':'')+short(d)]);
+  if(!dates.length)return showSheet('Previous workout','<p>This visit can still be started. Use your current plan for a new date.</p>'+primary('View plan','plan'));
+
+  showSheet('Move '+displayKind(s.kind),`<p>${samplePurpose(s)} · ${short(s.date)} at ${s.time}</p>`+
+    options('Move this workout to','moveDate',dates,s.date)+
     `<label>Start time<input type="time" id="timeInput" required value="${s.time}"></label>
-     <small>Move only this visit. Overlapping windows stay separate. You can start one at a time.</small>`+primary('Move visit','reschedule:'+id));
+     <small>Only this visit moves. One credit per type per day.</small>
+     <small id="move-credit" role="status"></small>`+
+     primary('Move workout','reschedule:'+id)+
+     (state.draft?'':button('Edit weekly routine · '+weekdays[s.day],'edit:'+s.key)));
+  const choice=sheet.querySelector('#moveDate');
+  function explain(){
+    const later=choice.value>=shift(weekStart(),7);
+    const carried=id.slice(0,10)<weekStart();
+    sheet.querySelector('#move-credit').textContent=carried?'Carried over once. Save by Sunday to count this week.':
+      later&&id.slice(0,10)<=weekStart()?'Next week only. This week’s target stays the same. You can’t carry this visit forward again.':
+      'Moving earns no credit. Only the day you save counts towards your weekly target.';
+  }
+  choice.onchange=explain;explain();
 }
 function applyEdit(action,id){
   rememberEliteTargets();
   const field=name=>document.getElementById(name).value;
   if(action!=='remove'&&!document.getElementById('timeInput').reportValidity())return;
   if(action==='reschedule'){
+    if(!sessions().some(s=>s.id===id)||savedWorkout(id)||field('moveDate')<state.date||field('moveDate')>shift(id.slice(0,10),13))return move(id);
     state.moves=state.moves.filter(m=>m.id!==id);
     state.moves.push({id,date:field('moveDate'),time:field('timeInput')});
   }else{
@@ -2958,7 +3197,8 @@ function applyEdit(action,id){
   }
   sheet.close();
   save();
-  weekOffset=0;
+  weekOffset=action==='reschedule'?Number(field('moveDate')>=shift(weekStart(),7)):
+    action==='apply'&&shift(weekStart(),+field('weekday'))<state.date?1:0;
   navigate('plan');
 }
 function escapeText(text){
@@ -3171,8 +3411,27 @@ function navigate(target,fresh=false){
   main.querySelector('h1').setAttribute('tabindex','-1');
   main.querySelector('h1').focus({preventScroll:true});
 }
+function closeWorkout(){
+  stopTimer();
+  state.draft=state.parked?.pop()||null;
+  if(!state.parked?.length)delete state.parked;
+  if(state.draft)restoreTimer();
+  else if(state.pendingRoutine)applyProfileRoutine();
+}
+function switchWorkout(id){
+  const draft=savedWorkout(id);
+  const session=draft?.session||sessions().find(s=>s.id===id);
+  if(!session||session.date>state.date||!state.draft||draft===state.draft)return;
+  const parked=(state.parked||[]).filter(d=>d!==draft);
+  const remaining=timerRemaining();
+  state.draft.rest={restSeconds,timerSeconds:remaining,timerPhase:!remaining?'complete':deadline?'paused':timerPhase,deadline:0};
+  parked.push(state.draft);
+  state.parked=parked;
+  state.draft=draft||{session,brief:returning(),checked:[],swapped:[]};
+  restoreTimer();save();navigate('workout');
+}
 function finish(silent=false){
-  if(!state.draft||!minimumMet())return;
+  if(paused()||!state.draft||!minimumMet())return;
   const id=state.draft.session.id;
   if(state.history.some(r=>r.id===id))return;
   const list=tasks(),required=minimumTasks(list).length;
@@ -3186,9 +3445,7 @@ function finish(silent=false){
     minimum:required,extras:checked.length-required,items:checked.map(t=>taskName(t)+' · '+t.sets),loads:loadRecords(checked),xp:credit?50:0});
   state.history.sort((a,b)=>stamp(a.date,a.time??'00:00')-stamp(b.date,b.time??'00:00'));
   let credited=false;for(const record of state.history.filter(r=>r.date===state.date)){if(record.minimum!==undefined)record.xp=credited?0:50;credited=true;}
-  state.draft=null;
-  if(state.pendingRoutine)applyProfileRoutine();
-  stopTimer();
+  closeWorkout();
   if(!silent){save();navigate('summary',true)}
 }
 sheet.addEventListener('click',event=>{
@@ -3217,6 +3474,10 @@ document.addEventListener('click',event=>{
 });
 function handle(target){
   const [action,id,value]=target.dataset.action.split(':');
+  if(action==='pause-menu')return pauseOptions();
+  if(action==='pause-days'&&[7,14,28].includes(+id))return changePause(+id);
+  if(action==='unpause')return changePause(0);
+  if(paused()&&['tracker','start','resume-draft','brief-draft','finish','check','fitness','focus','focus-log','focus-preview','focus-start'].includes(action))return pauseOptions();
   if(action==='export-history')return exportHistory();
   if(action==='filter-history'&&page==='history'&&['All','Strength','Cardio'].includes(id)){
     historyFilter=id;
@@ -3242,6 +3503,8 @@ function handle(target){
   if(action==='save-load')return updateLoad(id);
   if(['focus-log','focus-target'].includes(action))return changeFocus(action,id);
   if(['settings','profile'].includes(action)||action.startsWith('info'))return popup(action);
+  if(action==='move'&&!savedWorkout(id))return move(id);
+  if(action==='reschedule'&&!savedWorkout(id))return applyEdit(action,id);
   if(!state.draft){
     if(action==='routine')return routine();
     if(action==='balanced-plan'){
@@ -3249,8 +3512,8 @@ function handle(target){
       applyProfileRoutine();sheet.close();save();navigate('plan');return;
     }
     if(action==='edit')return edit(+id);
-    if(action==='move')return move(id);
-    if(['apply','remove','reschedule'].includes(action))return applyEdit(action,id);
+
+    if(['apply','remove'].includes(action))return applyEdit(action,id);
   }
   if(action==='reset'&&!confirm(cloud?'Reset the player profile and progress in your signed-in account across all devices?':'Reset this device’s progress, including the avatar, visit log and focus activities?'))return;
   if(sheet.open)sheet.close();
@@ -3259,7 +3522,19 @@ function handle(target){
     case 'plan':weekOffset=0;navigate('plan');break;
     case 'today':case 'history':case 'summary':navigate(action);break;
     case 'friends':navigate('friends');if(cloud)loadFriends();break;
+    case 'discard-open':
+      if(state.draft&&confirm('Discard this unfinished workout and its entries? Saved workouts and XP stay unchanged.')){
+        closeWorkout();save();navigate('plan');
+      }
+      break;
+    case 'switch-workout':if(!paused())switchWorkout(id);break;
     case 'start':
+      if(state.draft&&id&&id!==state.draft.session.id){
+        showSheet('Switch workout?',`<p>${samplePurpose(state.draft.session)} will stay saved in Plan with your ticks and entries. Its rest timer will pause.</p>
+        <small>You can finish either workout first. Credit goes to the day you save it.</small>`+
+        primary('Switch workout','switch-workout:'+id)+button('Keep current workout','resume-draft'));
+        return;
+      }
       if(state.draft&&!state.draft.brief&&returning()&&state.draft.session.date<state.date){
         showSheet('Continue training',`<p>Your unfinished workout is saved. Resume it or start a 15-minute return. Starting again clears only this unfinished checklist and its weights.</p>${primary('Resume saved workout','resume-draft')}${button('Start 15-minute return','brief-draft')}`);
         return;
@@ -3267,8 +3542,10 @@ function handle(target){
       if(!state.draft){
         const session=sessions().find(s=>s.id===id);
         if(!session||session.date>state.date)return;
+        const interval=Number(target.closest('#sheet')?.querySelector('#preview-rest')?.value);
+        if(REST_INTERVALS.includes(interval))restSeconds=interval;
         state.draft={session,brief:returning(),checked:[],swapped:[]};
-        save();
+        stopTimer();persistTimer();
       }
       restoreTimer();navigate('workout');break;
     case 'brief-draft':
@@ -3313,7 +3590,8 @@ function sharedStats(data){
     !Array.isArray(data.levels)||data.levels.length!==3||!data.levels.every(n=>range(n,1,5))||
     !range(data.xp,0,10000000)||!range(data.weeklyXP,0,Math.min(1050,data.xp))||!range(data.streak,0,6000))return null;
   const {name,levels,xp,weeklyXP,week,streak}=data;
-  return {name,levels,xp,weeklyXP,week,streak};
+  const elite=Array.isArray(data.elite)&&data.elite.length===3&&data.elite.every(x=>typeof x==='boolean')?data.elite:null;
+  return {name,levels,xp,weeklyXP,week,streak,...(elite?{elite}:{})};
 }
 function applyFriendNotices(snapshot,session){
   if(session!==cloud||session!==friendWatchSession||snapshot.metadata?.hasPendingWrites||snapshot.metadata?.fromCache)return;
@@ -3341,13 +3619,14 @@ function dismissFriendNotices(){
 
 function socialStats(data,date=localWallClock().date){
   const week=monday(date),datesByKind=Object.fromEntries(TRACKERS.map(kind=>[kind,trackerDates(kind,data)]));
-  const levels=TRACKERS.map(kind=>rankForDays(datesByKind[kind].length+(data.rankCredit?.[kind]||0)));
+  const ranks=TRACKERS.map(k=>trackerRank(k,data,date)),levels=ranks.map(r=>r.activeLevel);
+  const elite=ranks.map(r=>r.elite);
   const activityDates=new Set(Object.values(datesByKind).flat().filter(d=>d<=date));
   const activeWeek=start=>[...activityDates].filter(d=>d>=start&&d<shift(start,7)).length>=2;
   let cursor=activeWeek(week)?week:shift(week,-7),streak=0;
   while(activeWeek(cursor)){streak++;cursor=shift(cursor,-7);}
   const weeklyXP=TRACKERS.reduce((sum,kind)=>sum+datesByKind[kind].filter(d=>d>=week&&d<=date).length*XP_PER_DAY,0);
-  return {name:data.avatar.name,levels,xp:TRACKERS.reduce((sum,kind)=>sum+(datesByKind[kind].length+(data.rankCredit?.[kind]||0))*XP_PER_DAY,0),weeklyXP,week,streak};
+  return {name:data.avatar.name,levels,...(elite.some(Boolean)?{elite}:{}),xp:TRACKERS.reduce((sum,kind)=>sum+(datesByKind[kind].length+(data.rankCredit?.[kind]||0))*XP_PER_DAY,0),weeklyXP,week,streak};
 }
 const socialRef=uid=>authServices.doc(authServices.db,'friendStats',uid);
 const linkRef=(uid,peer)=>authServices.doc(authServices.db,'friendLinks',uid,'peers',peer);
@@ -3546,19 +3825,29 @@ async function directoryAction(action,peer,session){
 
 function clearFriends(){socialHit=null;lookupEpoch++;friendsEpoch++;friendsSession=null;friendsData=null;friendsBusy=false;friendsMessage='';}
 function setFriendsMessage(text){friendsMessage=text;if(page==='friends'&&state.setupDone)render();}
+// Old Firestore rules accept levels but omit Elite. Retry only the optional projection.
+async function shareCompatible(stats,write){
+  try{return await write(stats)}
+  catch(e){
+    if(e.code!=='permission-denied'||!stats?.elite)throw e;
+    const {elite,...legacy}=stats;
+    return write(legacy);
+  }
+}
 async function updateSharedStats(session){
   if(!session||session!==cloud||!session.confirmed||!authServices)return;
   try{
     const data=parseProgress(session.confirmed);if(!data)return;
     const ref=socialRef(session.user.uid),revision=session.revision,stats=data.setupDone?socialStats(data):null;
-    await authServices.runTransaction(authServices.db,async transaction=>{
+    await shareCompatible(stats,projection=>authServices.runTransaction(authServices.db,async transaction=>{
+      if(session!==cloud)return;
       const saved=await transaction.get(ref);
       if(!saved.exists()||saved.data().revision>revision)return;
       if(!stats){transaction.delete(ref);return;}
       const previous=saved.data();
-      if(previous.revision===revision&&Object.keys(stats).every(key=>JSON.stringify(previous[key])===JSON.stringify(stats[key])))return;
-      transaction.set(ref,{...stats,revision,updatedAt:authServices.serverTimestamp()});
-    });
+      if(previous.revision===revision&&!!previous.elite===!!projection.elite&&Object.keys(projection).every(key=>JSON.stringify(previous[key])===JSON.stringify(projection[key])))return;
+      transaction.set(ref,{...projection,revision,updatedAt:authServices.serverTimestamp()});
+    }));
     if(session===cloud&&session.sharePending){
       session.sharePending=false;
       if(!session.pending&&!session.conflict)syncMessage('Cloud progress saved');
@@ -3602,7 +3891,7 @@ function socialCard(stats,label='',own=false){
   const week=monday(state.date),weekly=stats.week===week?stats.weeklyXP:0;
   return `<article class="friend-card ${own?'self-card':''}"><div class="friend-card-head">${own&&state.avatar?avatarArt(state.avatar):`<span class="friend-initial" aria-hidden="true">${escapeText(stats.name.slice(0,1).toUpperCase())}</span>`}<div><b>${escapeText(stats.name)}</b><small>${label||'Friend'}</small></div><strong>${weekly.toLocaleString('en-GB')}<small>XP this week</small></strong></div>${friendLevels(stats)}<div class="friend-totals"><span>${stats.xp.toLocaleString('en-GB')} total XP</span><span>Streak · ${stats.streak} week${stats.streak===1?'':'s'}</span></div></article>`;
 }
-function friendLevels(stats){return `<div class="friend-levels">${TRACKERS.map((kind,i)=>`<div><small>${kind}</small><b>Lv ${stats.levels[i]}</b></div>`).join('')}</div>`;}
+function friendLevels(stats){return `<div class="friend-levels">${TRACKERS.map((kind,i)=>`<div><small>${kind}</small><b>Lv ${stats.levels[i]}${stats.elite?.[i]&&stats.levels[i]===5?' ★ Elite':''}</b></div>`).join('')}</div>`;}
 function leaderboard(self,accepted){
   const ranked=[{peer:cloud.user.uid,stats:self,own:true},...accepted].sort((a,b)=>
     b.stats.xp-a.stats.xp || a.stats.name.localeCompare(b.stats.name,'en-GB',{sensitivity:'base'}) || a.peer.localeCompare(b.peer));
@@ -3659,7 +3948,8 @@ async function friendAction(action,peer){
       if(session!==cloud)return;
       if(!session.confirmed||session.pending!==null)throw Error('Save progress first');
       const stats=socialStats(parseProgress(session.confirmed));
-      await authServices.setDoc(socialRef(uid),{...stats,revision:session.revision,updatedAt:authServices.serverTimestamp()});
+      const revision=session.revision;
+      await shareCompatible(stats,projection=>session===cloud&&authServices.setDoc(socialRef(uid),{...projection,revision,updatedAt:authServices.serverTimestamp()}));
     }else if(action==='friends-disable'){
       await authServices.deleteDoc(socialRef(uid));
       // Removing only the stats projection revokes access without destroying links.
@@ -3692,16 +3982,36 @@ async function friendAction(action,peer){
 
 function refreshLiveView(){
   if(page==='auth')return;
-  const previous=state.date+' '+state.time,oldDate=state.date;
+  const previous=state.date+' '+state.time,oldDate=state.date,wasPaused=!!paused();
   applyLiveClock(state);
   const clockLabel=document.querySelector('.clock');if(clockLabel)clockLabel.textContent=liveClockLabel();
   if(previous===state.date+' '+state.time)return;
   if(state.date!==oldDate){if(cloud)updateSharedStats(cloud);const dateLabel=document.getElementById('workout-date');if(dateLabel)dateLabel.textContent=short(state.date);}
   const focused=document.activeElement?.dataset?.action;
+  const preview=sheet.open&&sheet.querySelector('.window-live');
+  if(preview&&state.date===oldDate){
+    const kind=preview.dataset.windowKind,session=previewSession(kind);
+    if(!session||preview.dataset.phase!==phase(session))workoutPreview(kind);
+    else preview.innerHTML=windowMeter(kind)?.html||'';
+  }
+  if(!paused()&&sheet.open&&sheet.querySelector('[data-action="unpause"]'))sheet.close();
   if(state.date!==oldDate&&sheet.open){
+    const moving=sheet.querySelector('[data-action^="reschedule:"]');
+    if(moving){sheet.close();move(moving.dataset.action.split(':')[1])}
     if(sheet.querySelector('.focus-detail'))focusSheet('New day · showing the current week');
     else if(sheet.querySelector('.window-preview.focus'))focusPreview();
     else if(sheet.querySelector('.window-preview'))workoutPreview(sheet.querySelector('.strength')?'Strength':'Cardio');
+  }
+  if(wasPaused&&!paused()&&page==='today')render();
+  if(page==='today'&&state.date===oldDate&&(sheet.open||helpDialog.open||main.contains(document.activeElement))){
+    // Keep the focused button in place while the minute and window change.
+    const fresh=document.createElement('template');fresh.innerHTML=today();
+    for(const selector of ['.tracker.strength','.tracker.fitness','.status','.window','button.primary']){
+      const current=main.querySelector(selector),next=fresh.content.querySelector(selector);
+      if(!current||!next)continue;
+      current.innerHTML=next.innerHTML;
+      for(const attr of ['aria-label','data-action'])if(next.hasAttribute(attr))current.setAttribute(attr,next.getAttribute(attr));
+    }
   }
   if(!helpDialog.open&&['today','plan','history'].includes(page)&&(!sheet.open||state.date!==oldDate)){
     if(state.date!==oldDate||page!=='history'&&!main.contains(document.activeElement))render();
