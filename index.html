@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-xzwx/tU7exYPkuHWyLtsKT83LmHNh1teuaQCACm2nEM=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-JyHrFXTHM6I2IhInl+yGFnWGu42Pyj4blTfsSAtgmpA=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.37">
+<meta name="app-version" content="0.38">
 
 <style>
 :root{
@@ -119,7 +119,7 @@ dialog[open]{animation-name:rise}
  .meta{font-size:14px}.item small{font-size:13px}.level{font-size:21px}.task small{font-size:13px}
  .btn{padding-inline:10px}.primary{font-size:18px;padding-inline:40px}.primary svg{right:12px}
 }
-h1:focus{outline:none}
+main:focus,h1:focus{outline:none}
 .timer{position:sticky;top:env(safe-area-inset-top,0px);background:var(--timer-bg);z-index:1}
 .task{scroll-margin-top:160px}
 .work{gap:12px}
@@ -2450,7 +2450,7 @@ function today(){
     ${rows}${opportunity(s)}${actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
 }
 
-function settings(){return `<small>UPSTAT · v0.37</small>${cloud?button('Username & privacy','friends-settings'):''}<h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
+function settings(){return `<small>UPSTAT · v0.38</small>${cloud?button('Username & privacy','friends-settings'):''}<h2>Display</h2><div class="row">${['game','plain'].map((m,i)=>button(i?'Checklist':'Progression',m,state.mode===m?'selected':'',`aria-pressed="${state.mode===m}"`)).join('')}</div><small>Time zone · ${escapeText(deviceZone())}<br>Your schedule uses your device’s local date and time.</small>${button('Reset player progress','reset')}`;}
 function showSheet(title,content){
   const topic=sheetHelp[title];
   sheet.innerHTML=`<div class="metric" style="border:0;padding:0"><div class="help-heading sheet-heading"><h2 id="title">${title}</h2>${topic?helpButton(topic):''}</div>
