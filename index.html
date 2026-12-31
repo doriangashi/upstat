@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-99cpQpSBqccOwSiyhdI4HziwbfezqqgZrm76hVSGm0c=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-akAiZuAItu7WOBSsVxR65Z0/4aBHa0fPbIMzxdDyu+8=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.54">
+<meta name="app-version" content="0.55">
 
 <style>
 :root{
@@ -978,6 +978,15 @@ body.previewing .demo,body.previewing .brand{display:none}
 .log-tabs.progress-switch button[aria-pressed=true]{background:var(--mint);color:#0b1913}
 .progress-switch button{padding-inline:4px;min-height:44px}
 .cardio-rest .timer{margin-top:12px}
+.tracker-stack .time-strip+small{display:none}
+.set-edit>span small{display:block;font-size:11px;line-height:1.2}
+.today-action{display:grid;gap:8px;margin-bottom:14px}
+.today-action .window{margin:0 0 3px;gap:4px}
+.today-action .window small{display:none}
+.today-action .btn{margin:0}
+.today-action .meta{font-variant-numeric:tabular-nums}
+.set-guide{display:block;margin:5px 0 10px;color:var(--muted)}
+@media(max-height:700px){.today-action{margin-bottom:8px;gap:5px}}
 </style>
 </head>
 <body>
@@ -2070,7 +2079,7 @@ function planInputs(a){return JSON.stringify(personalKeys.map(k=>a[k]))}
 function keepSchedule(a){return setupEditing&&!setupPlanRequested&&state.avatar&&planInputs(a)===originalPlanInputs}
 function beginSetup(edit=false,startStep=1){
  customLook=false;setupEditing=!!(edit&&state.setupDone);setupPlanRequested=false;
- setupStep=setupEditing&&startStep===3?5:1;
+ setupStep=setupEditing&&startStep===7?7:setupEditing&&startStep===3?5:1;
  setupNotice='';setupResumed=false;setupPreview=null;
  const a=setupDraft=structuredClone({...defaults(),...(state.avatar||{street:0})});
  initialisePortrait(a);
@@ -2411,6 +2420,7 @@ function setupControls(){
  ${n===10?summit(a):[2,3,7].includes(n)?'<div class="player-tip">'+avatarArt(a)+'<small>'+(n===2?'Your player · Personalise your look later':n===3?stageFor(a)[1]+' · '+goalFor(a).title:escapeText(a.name)+' · '+a.minutes+' min per visit')+'</small></div>':''}<div class="setup-heading"><small>${(n===2.25?"Goals":n===2.5?"Experience":n===5.5?"Cardio":setupNames[n-1]).toUpperCase()}</small><h1>${title}</h1><p>${copy}</p></div>
  ${body}<p id="setup-error" role="alert" hidden></p>${setupNotice?'<small role="status">'+setupNotice+'</small>':''}
  <div class="setup-actions">${primary(n===10?setupEditing?'Save preferences':'Save my plan':'Continue','setup-next')}
+ ${!setupEditing&&n===6?button('Use suggested targets & preview plan','setup-fast'):''}
  ${skip?button(n===8?'Skip · no weekly target':n===4&&(p.avoid.length||p.excluded?.length)?'Clear exclusions and skip':n===3&&(p.priority.length||p.lower?.length)?'Reset to balanced and skip':'Skip','setup-skip'):''}
  ${setupEditing?button('Cancel changes','setup-cancel'):n===1?button('Back to welcome','setup-exit'):''}
  ${!setupEditing&&n===1&&setupResumed?button('Discard draft','setup-clear'):''}</div></section>`;
@@ -2513,7 +2523,8 @@ function handleSetup(action,k,v){
   p[k]=list;ensureMode(a)
  }
  normaliseSplit(a);
- if(action==='setup-next'||action==='setup-skip'){
+ if(action==='setup-next'||action==='setup-skip'||action==='setup-fast'){
+  if(action==='setup-fast'&&(setupEditing||setupStep!==6))return;
   if(setupStep===1){
    a.name=document.querySelector('#setup-name').value.trim();
    if(!validName(a))return setupError('Enter a display name starting with a letter or number.');
@@ -2526,6 +2537,11 @@ function handleSetup(action,k,v){
   if(setupStep===6&&a.customTime&&Number(a.minuteDraft)!==a.minutes)return setupError('Enter a whole number from 15 to 120 minutes.');
   if(setupStep===6&&(!validWeekdays(a)||!p.flex&&(!timeOK(a.time)||stamp('2024-01-01',a.time)%1440+a.minutes>1440)))return setupError('Choose exactly '+a.days+' days and a start time that fits the whole visit.');
   if(setupStep>=7&&!keepSchedule(a)){const error=planProblem(a);if(error)return setupError(error)}
+  if(action==='setup-fast'){
+    const error=planProblem(a);
+    if(error)return setupError(error);
+    if(validAvatar(a)){setupStep=10;return renderSetup()}
+  }
   if(setupStep===10)return finishSetup();
   setupStep=setupPath[setupPath.indexOf(setupStep)+1];customLook=false;return renderSetup()
  }
@@ -2656,28 +2672,51 @@ function sizeSheet(date=state.date,notice=''){
   ${rows.length?'<div><h2>Weight history</h2><small>Newest first · edit a date to correct or delete it.</small>'+rows.join('')+'</div>':''}
   <small>${cloud?'Your sign-in keeps this log separate from other accounts. Use Sync now in Profile to refresh on another device.':'Clearing browser data removes this log.'}</small>`);
  const day=sheet.querySelector('#size-date'),input=sheet.querySelector('#size-weight');
+ let edited=false;
+ sheet.sizeBase=m;
+ input.oninput=()=>{edited=true;sheet.querySelector('#size-status').textContent=''};
  day.onchange=()=>{
   const value=m.log[day.value];
-  input.value=value?value/10:'';
+  if(!edited)input.value=value?value/10:'';
   sheet.querySelector('#size-status').textContent='';
   sheet.querySelector('#size-delete').hidden=!value;
-  sheet.querySelector('#size-hint').textContent=value?'Saving updates this date’s entry.':'One entry per day. Weight is optional.'
+  sheet.querySelector('#size-hint').textContent=value?'Existing entry · '+weightText(value)+'. Saving replaces it.':'One entry per day. Weight is optional.'
  };
  sheet.dataset.sizeKey=sizeKey();
 }
 async function storeSize(remove){
+ const current=cloud,editor=sheet.querySelector('#size-status');
+ if(current&&sheet.open&&editor){
+  if(editor.dataset.checking)return;
+  editor.dataset.checking='yes';
+  try{await refreshCloud()}finally{delete editor.dataset.checking}
+  if(current!==cloud||!sheet.open||!editor.isConnected)return
+ }
  const status=sheet.querySelector('#size-status'),m=measurements();
  if(!status||!m||sheet.dataset.sizeKey!==sizeKey())return profileSheet();
  const date=sheet.querySelector('#size-date').value,input=sheet.querySelector('#size-weight');
  if(!validDate(date)||date>state.date){status.textContent='Choose today or an earlier date.';return}
+ const base=sheet.sizeBase;
+ const old=m.log[date],kg=input.value?Math.round(input.valueAsNumber*10):null;
+ const height=Number(sheet.querySelector('#size-height').value);
+ if(!remove&&!input.validity.valid){status.textContent='Enter a positive weight with up to one decimal place.';return}
+ const weightChanged=kg!==null&&kg!==base.log[date];
+ if(!remove&&!weightChanged&&height===base.height){status.textContent='Enter a new weight or change your height first.';return}
+ if(!remove&&weightChanged&&old!=null&&old!==kg&&!confirm('Replace '+weightText(old)+' on '+sizeDate(date)+' with '+weightText(kg)+'?'))return;
+ if(!remove&&weightChanged&&old==null&&base.log[date]!=null&&!confirm('This entry was deleted elsewhere. Add it again?'))return;
  if(remove){
+  if(!m.log[date]||old!==base.log[date]){status.textContent='This entry changed. Reopen the log before deleting.';return}
   if(!m.log[date]||!confirm('Delete the weight for '+sizeDate(date)+'?'))return;
   delete m.log[date]
  }else{
-  m.height=Number(sheet.querySelector('#size-height').value);
+  if(height!==base.height){
+   if(m.height!==base.height&&m.height!==height&&!confirm('Replace the height saved on your other device?'))return;
+   m.height=height
+  }
   if(!input.validity.valid||(!input.value&&m.log[date])){status.textContent='Enter a positive weight in kg with at most one decimal place.';input.focus();return}
-  if(input.value)m.log[date]=Math.round(input.valueAsNumber*10);
+  if(weightChanged)m.log[date]=kg;
  }
+ const savedLabel=weightChanged?weightText(kg)+' · '+sizeDate(date):'Height updated';
  if(cloud){
   const session=cloud;
   if(session.conflict||!session.user.emailVerified){status.textContent='Reconnect to your account before saving.';return}
@@ -2690,11 +2729,11 @@ async function storeSize(remove){
   const synced=await flushCloud(session);
   if(session!==cloud||session.conflict||!status.isConnected||!sheet.open)return;
   if(synced)localRemove(sizeKey());
-  sizeSheet(remove?state.date:date,synced?(remove?'Entry deleted.':'Saved to your account.'):'Sync pending. Keep this page open and retry in Profile.');
+  sizeSheet(remove?state.date:date,synced?(remove?'Entry deleted.':savedLabel+' · Saved to your account.'):'Sync pending. Keep this page open and retry in Profile.');
   return
  }
  if(!localWrite(sizeKey(),JSON.stringify(m))){status.textContent='Couldn’t save in this browser. Check storage settings.';return}
- sizeSheet(remove?state.date:date,remove?'Entry deleted.':'Saved on this device.')
+ sizeSheet(remove?state.date:date,remove?'Entry deleted.':savedLabel+' · Saved on this device.')
 }
 let lookDraft;
 function editLook(action,key,value){
@@ -2724,10 +2763,11 @@ function profileSheet(){
  <details><summary>Training details</summary>
  <small>${goalsText(a)}</small>
  ${metric('Where',trainingPlaces.find(([id])=>id===a.equipment)[1])}${metric('Strength',strengthPlanName(goalSlots()))}${metric('Experience',stageFor(a)[1])}${metric('Cardio',cardioChoices.find(([id])=>id===a.cardioPreference)[1])}${metric('Focus',focusProfile().target?focusProfile().target+' per week':'Optional')}</details></div>
+ ${button('Weekly minimums','edit-minimums')}
  ${button('Edit training preferences','configure-training','selected')}${button('Edit goals & experience','edit-goals')}
  <small>Training changes apply to future sessions. Your saved workouts stay in Progress → History.</small>
  ${state.pendingRoutine?'<small>Finish your current workout to apply your updated routine.</small>':''}
- <section class="account-cloud"><h2>${cloud?'Cloud account':'Device account'}</h2>${cloud?`<small>${escapeText(cloud.user.email||'')}</small><small>${escapeText(cloudNotice||'Cloud account connected')}</small>${button('Sync now','auth-sync')}${button('Sign out','auth-signout')}`:(cloudAllowed?button('Sign in or create account','auth-open','selected'):'<small>Progress is saved in this browser.</small>')}</section>`)
+ <section class="account-cloud"><h2>${cloud?'Cloud account':'Device account'}</h2>${cloud?`<small>${escapeText(cloud.user.email||'')}</small><small>${escapeText(cloudNotice||'Cloud account connected')}</small>${button('Sync now','auth-sync')}${button('Sign out','auth-signout')}`:(cloudAllowed?'<small>Device progress stays in this browser. Check your saved account before switching.</small>'+button('Sign in or create account','auth-open','selected'):'<small>Progress is saved in this browser.</small>')}</section>`)
 }
 function prepareImportedAccount(previous){
   if(!previous.avatar)return null;
@@ -3052,8 +3092,18 @@ async function refreshCloud(){
     if(superseded()||session.pending!==null||remote.revision>0&&remote.revision<startedAtRevision)return;
     if(!remote.payload&&session.revision>0)throw Error('Missing cloud snapshot');
     if(remote.revision!==session.revision&&remote.payload!==null){
+      const incoming=parseProgress(remote.payload);
+      const sizing=sheet.open&&sheet.querySelector('#size-weight')&&sheet.dataset.sizeKey===sizeKey();
+      if(!sizing&&(page==='setup'||sheet.open&&sheet.dataset.changed==='yes')){
+        syncMessage('New progress available · finish editing before syncing',true);return
+      }
       session.revision=remote.revision;session.confirmed=remote.payload;cacheConfirmed(session);
-      enterPlayer(parseProgress(remote.payload));
+      if(sizing&&incoming.setupDone){
+        stopTimer();state=applyLiveClock(incoming);if(state.draft)restoreTimer();
+        sheet.querySelector('#size-status').textContent='Account updated. Your entry is still here.';
+        if(page==='workout'&&!state.draft)page='today';
+        render();
+      }else enterPlayer(incoming);
     }
     syncMessage('Cloud progress saved');
     if(session.sharePending)await updateSharedStats(session);
@@ -3590,7 +3640,7 @@ function today(){
   return `<div class="help-heading top-heading"><h1>${gap?'Welcome back':'Hi'}, ${escapeText(person().name)}</h1>${helpButton('weekly')}</div>
     <div class="status">${status}<span class="clock">${liveClockLabel()}</span></div>
     ${`<button class="goal-summary weekly-link" data-action="info3"><span>${game()?`<span class="xp-total">${totalXP().toLocaleString('en-GB')} XP</span>`:who()===3&&state.avatar?goalFor(state.avatar).title:'Weekly goals'}</span><strong>${weeklyMessage()} ›</strong></button>`}
-    ${rows}${paused()?'<div class="window"><small>Levels protected · Resumes '+short(paused()[1])+' · '+paused()[3]+'</small></div>'+primary('Resume training','unpause'):gap&&!state.draft&&s&&s.date<=state.date?'<small>Start with a shorter session or follow your next planned day. Nothing to catch up on.</small>'+primary('Return · '+samplePurpose(s,true),'start:'+s.id)+button('See my plan','plan'):opportunity(s)+actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}`;
+    <div class="today-action">${paused()?'<div class="window"><small>Levels protected · Resumes '+short(paused()[1])+' · '+paused()[3]+'</small></div>'+primary('Resume training','unpause'):gap&&!state.draft&&s&&s.date<=state.date?'<small>Your progress is safe. Pick up here or choose another day.</small>'+primary('Ease back in · '+samplePurpose(s,true)+' · '+sessionMinutes(s)+' min','start:'+s.id)+button('See my plan','plan'):opportunity(s)+actionFor(s)}${saved?button('View saved result','summary','saved-result'):''}</div>${rows}`;
 }
 
 
@@ -3602,9 +3652,12 @@ function settings(){return `
  <div><h2>Training</h2><small>Session times follow your device · ${escapeText(deviceZone())}</small></div>
  <button class="btn" data-library>Strength guides</button>
  ${button(paused()?'Resume training or change pause':'Pause training','pause-menu')}
- <details><summary>Reset progress</summary><small>This clears your profile, training progress and local measurements. You’ll be asked to confirm.</small>${button('Reset player progress','reset')}</details>
- <small>UPSTAT · v0.54</small>`;}
+ <details style="margin-top:18px;border-top:1px solid #383c40;padding-top:14px"><summary>Reset progress</summary><small>This clears your profile, training progress and local measurements. You’ll be asked to confirm.</small>${button('Reset player progress','reset')}</details>
+ <small>UPSTAT · v0.55</small>`;}
+sheet.addEventListener('input',()=>sheet.dataset.changed='yes');
+sheet.addEventListener('close',()=>{if(!sheet.open)delete sheet.sizeBase});
 function showSheet(title,content){
+  delete sheet.dataset.changed;delete sheet.sizeBase;
   const topic=sheetHelp[title];
   sheet.innerHTML=`<div class="metric" style="border:0;padding:0"><div class="help-heading sheet-heading"><h2 id="title">${title}</h2>${topic?helpButton(topic):''}</div>
     <button class="close" data-action="close" autofocus>Close</button></div>${content}`;
@@ -4677,7 +4730,7 @@ function workoutPreview(kind){
   const session=previewSession(kind);
   const goal=weeklyProgress().find(g=>g.kind===kind);
   const heading=kind==='Strength'?'Your strength workout':'Your cardio workout';
-  if(!session&&!goal.target)return showSheet(heading,'<p>No weekly target. Your level stays protected.</p>'+button('Edit weekly goals','configure-training')+button('Log a workout','free'));
+  if(!session&&!goal.target)return showSheet(heading,'<p>No weekly target. Your level stays protected.</p>'+button('Edit weekly goals','edit-minimums')+button('Log a workout','free'));
   if(!session){
     showSheet(heading,`<div class="window-preview"><h2>No workout window</h2><p>Your weekly target is ${goal.target} day${goal.target===1?'':'s'}. Open Plan to see your schedule.</p>${previewLevel(kind)}</div>${primary('View plan','plan')}`);
     return;
@@ -4864,7 +4917,7 @@ function loggedTasks(id){
 function setRow(index,weighted,entry={},planned=false){
   const label=sheet.querySelector('#set-rows')?.dataset.assist==='true'?'assistance':'weight';
   return `<div class="set-edit ${weighted?'':'no-load'}">
-    <span>${index+1}</span>
+    <span>${index+1}<small>${planned?(planned.required?'Min':'Extra'):'Extra'}</small></span>
     <input aria-label="Set ${index+1} reps" class="actual-reps" type="number" inputmode="numeric" min="1" max="9999" step="1" placeholder="–" value="${entry.reps??''}">
     ${weighted?`<input aria-label="Set ${index+1} ${label} in kilograms" class="actual-kg" type="number" inputmode="decimal" min="0" max="1000" step="0.01" placeholder="–" value="${entry.kg??''}">`:''}
     <button class="clear-row" type="button" aria-label="Clear set ${index+1}" data-action="empty-set" data-planned="${planned}">×</button>
@@ -4880,10 +4933,11 @@ function openLoad(id){
   showSheet(weighted?'Sets & weight':'Sets & reps',`<section class="load-panel" id="set-editor">
     <div><h2>${escapeText(name)}</h2>
       <small>${group.some(t=>t.required)?'Minimum · '+group.filter(t=>t.required).map(t=>escapeText(t.sets)).join(', ')+'<br>Additional sets are optional.':'Optional exercise · '+escapeText(group[0].sets.split(' · ').at(-1))}</small></div>
+    <small class="set-guide">${group.length} planned · ${group.filter(t=>t.required).length} minimum · Swapping changes one set at a time.</small>
     ${lastSets(d.session,name)}
     ${assisted?'<small>Enter the machine’s assistance in kg. More assistance makes the pull easier.</small>':''}
     <div><div class="set-edit set-heading ${weighted?'':'no-load'}"><span>Set</span><span>Reps</span>${weighted?'<span>'+(assisted?'Assist':'Weight')+' (kg)</span>':''}</div>
-    <div id="set-rows" data-assist="${assisted}">${group.map((t,i)=>setRow(i,weighted,{reps:d.setResults?.[t.id]?.reps,kg:draftLoad(t.id)},true)).join('')}${tail.map((x,i)=>setRow(group.length+i,weighted,x)).join('')}</div></div>
+    <div id="set-rows" data-assist="${assisted}">${group.map((t,i)=>setRow(i,weighted,{reps:d.setResults?.[t.id]?.reps,kg:draftLoad(t.id)},t)).join('')}${tail.map((x,i)=>setRow(group.length+i,weighted,x)).join('')}</div></div>
     ${button('+ Add set','add-set:'+id)}
     <small>${weighted?'Enter reps, kilograms or both.':'Enter the reps you completed.'} Saving ticks recorded sets. Clear a row to remove it.</small>
     <p id="load-error" role="alert" hidden></p>
@@ -5015,9 +5069,9 @@ function workout(){
     <div><h2 id="current" aria-live="polite"></h2><p id="count"></p></div>
     ${bar(0)}
     <div>${helpHeading("Today’s minimum" ,"tasks","section-label")}${type()!=='Cardio'?'<small>Tick a set or log your reps. Extra sets are optional.</small>'+volumeNote(state.draft.session,list):''}${taskRows(required)}</div>
+    ${type()==='Cardio'?'<button class="btn" data-action="cardio-log" id="cardio-log"></button>':''}
     ${primary('Save daily goal','finish',true)}
     <small id="save-note">Complete the minimum to earn today's credit.</small>
-    ${type()==='Cardio'?'<button class="btn" data-action="cardio-log" id="cardio-log"></button>':''}
     ${type()==='Cardio'?'<details class="cardio-rest"><summary>Optional rest timer</summary>':''}<div class="timer" data-state="${timerPhase}" aria-label="Rest timer">
       <div class="timer-heading"><div class="timer-reading"><div class="help-heading timer-help"><small>Rest timer</small>${helpButton('timer')}</div><strong role="timer" id="time">${timerLabel()}</strong></div>
         <span class="timer-state" id="timer-state" role="status">${timerStates[timerPhase][0]}</span></div>
@@ -5065,6 +5119,7 @@ function refreshWorkout(){
       loadButton.textContent=count>1?count+' sets logged':label||'Log sets';
       loadButton.setAttribute('aria-label','Log sets for '+taskName(task)+' '+task.sets+' '+loadButton.textContent);
     }
+    swap.title='Changes this set only';
     swap.setAttribute('aria-label',swap.textContent+' '+taskName(task)+' '+task.sets);
   }
   const cardio=document.getElementById('cardio-log');
@@ -5233,7 +5288,7 @@ function calendar(){
   return `<section class="stack"><div class="help-heading top-heading"><h1>Plan</h1>${helpButton('plan')}</div>
     <div class="row">${[0,1].map(i=>button(i?'Next week':'This week','week:'+i,i===weekOffset?'selected':'','aria-pressed="'+(i===weekOffset)+'"')).join('')}</div>
     <div><h2>${short(start)} – ${short(shift(start,6))}</h2>
-    <small>${state.slots.length?state.slots.length+' session'+(state.slots.length===1?'':'s')+' · Times are flexible':'No scheduled workouts'}</small><small>${state.slots.length?'Move changes one session only.':'Open Edit weekly routine to add a regular session.'}</small></div>
+    <small>${state.slots.length?goalDayCount(state.slots)+' training '+(goalDayCount(state.slots)===1?'day':'days')+' · '+state.slots.length+' session'+(state.slots.length===1?'':'s')+' · Flexible times':'No scheduled workouts'}</small><small>${state.slots.length?'Move changes one session only. Focus fits any day.':'Open Edit weekly routine to add a regular session.'}</small></div>
     ${!weekOffset?weeklyAccountability():''}
     ${!weekOffset&&open.length?'<div><h2>Unfinished workouts</h2>'+open.map(d=>sessionRow(d.session)).join('')+'</div>':''}
     ${state.draft?'<small>Finish or discard open workouts to edit your weekly routine.</small>':'<div class="row plan-actions">'+button('Edit weekly routine','routine','selected')+(!paused()?button('Log unplanned workout','free'):'')+'</div>'}
@@ -5243,7 +5298,7 @@ function calendar(){
         <div class="entry">${visits.map(r=>'<b>✓ '+recordLabel(r)+'</b><small>'+(r.unplanned?'Unplanned · ':'Saved ')+(r.time||'')+'</small>').join('')}
         ${planned.length>1?'<small>'+planned.reduce((n,s)=>n+sessionMinutes(s),0)+' min total · '+planned.length+' sessions</small>':''}${planned.map(sessionRow).join('')}${focus?'<small>✓ Focus practice</small>':''}${planned.length||visits.length||focus?'':date<state.date?'—':date===state.date&&missed()?'Rest or catch up · optional':'Recovery day'}</div></div>`;
     }).join('')}</div>
-    ${!weekOffset&&previous.length?`<details><summary>Last week · ${previous.length} unstarted</summary>
+    ${!weekOffset&&previous.length?`<details><summary>Optional workouts from last week</summary>
       <small>Optional until Sunday. There’s no backlog to clear. Finishing now counts this week.</small>
       ${previous.map(sessionRow).join('')}</details>`:''}
 
@@ -5463,6 +5518,9 @@ function performanceRecords(history){
     if(recordKind(r)==='Strength'){
       for(const e of workoutEntries(r)){
         const kg=e.load?.kg,place=e.load?.equipment||r.trainingPlace;
+        if(place==='bodyweight'&&e.exercise&&kg==null){
+          consider(['bodyweight',e.exercise],e.exercise+' · Bodyweight','Most reps in one set',e.reps,'reps');continue
+        }
         if(!place||!e.exercise||!Number.isFinite(kg))continue;
         const title=e.exercise+' · '+(place==='gym'?'Gym':'Home');
         const group=[e.exercise,place];
@@ -5522,7 +5580,7 @@ function weeklyMessage(){
  if(!goals.length)return 'Flexible week';
  if(met===goals.length)return 'All weekly goals met';
  const latest=state.history.findLast(r=>r.date>=weekStart());
- const g=goals.find(g=>latest&&g.kind===recordKind(latest)&&g.done)||goals.find(g=>g.done);
+ const g=goals.find(g=>latest&&g.kind===recordKind(latest)&&g.done&&g.done<g.target)||goals.find(g=>g.done&&g.done<g.target);
  return g?g.kind+' · '+g.done+'/'+g.target+(g.target===1?' day':' days'):met+'/'+goals.length+' weekly goals'
 }
 function overview(best){
@@ -5536,17 +5594,21 @@ function overview(best){
  const next=goals.find(g=>g.done<g.target);
  const note=gap?'Pick up where you left off. No backlog to clear.':met?'Your week is complete. Take time to recover.':next?(next.target-next.done)+' more '+next.kind+' '+(next.target-next.done===1?'day':'days')+' to meet your weekly goal.':'Log an activity when it suits you.';
  const summary=goals.map(g=>g.kind+' '+g.done+'/'+g.target).join(' · ');
+ const near=game()&&goals.map(g=>trackerRank(g.kind)).filter(r=>!r.reclaim&&r.earnedLevel<5&&r.remaining>0).sort((a,b)=>a.remaining-b.remaining)[0];
  const latest=state.history.at(-1);
  const recent=best[0];
+ const upcoming=sessions().find(s=>s.date>=shift(start,7)&&s.date<shift(start,14));
  const lastStart=shift(start,-7);
  const last=dates.reduce((n,set)=>n+[...set].filter(d=>d>=lastStart&&d<start).length,0);
- return `<div class="week-win"><small>${game()?earned*XP_PER_DAY+' XP THIS WEEK':'THIS WEEK'}</small><h2>${headline}</h2><p>${note}</p></div>
+ return `<div class="week-win"><small>${game()?earned*XP_PER_DAY+' XP THIS WEEK':'THIS WEEK'}</small><h2>${headline}</h2><p>${note}</p>${near?'<small class="mint">'+near.remaining+' more '+near.kind+' '+(near.remaining===1?'day':'days')+' to level '+(near.earnedLevel+1)+'</small>':''}</div>
  <div><div class="help-heading"><h2>This week</h2><small>${short(start)} – ${short(days[6])}</small></div>
  <div class="activity-grid"><span></span>${weekdays.map(d=>'<small>'+d[0]+'</small>').join('')}
  ${TRACKERS.map((k,j)=>'<b>'+k+'</b>'+days.map(d=>'<span aria-label="'+k+' '+short(d)+(dates[j].has(d)?' logged':'')+'" class="'+(dates[j].has(d)?'hit':d>state.date?'ahead':'')+'" style="--ink:'+BASELINE[j].colour+'">'+(dates[j].has(d)?'✓':'')+'</span>').join('')).join('')}</div>
  <small>${summary||'No weekly targets'}</small>
- ${state.since<start?'<small>Last week · '+last+' tracker '+(last===1?'day':'days')+(game()?' · '+last*XP_PER_DAY+' XP':'')+'</small>':''}</div>
- ${latest?button('<span>Latest workout<small>'+escapeText(recordLabel(latest))+' · '+short(latest.date)+'</small></span>›','progress-tab:History','profile-link'):button('View my plan','plan')}
+ ${state.since<start?'<small>Last week · '+last+' tracker '+(last===1?'day':'days')+(game()?' · '+last*XP_PER_DAY+' XP':'')+'</small>':''}
+ ${upcoming&&!paused()?'<small>Next week starts with '+escapeText(samplePurpose(upcoming,false))+' · '+short(upcoming.date)+' · '+upcoming.minutes+' min</small>':''}
+ <details><summary>How days count</summary><small>Each tracker counts once per date. Strength and Cardio on the same day count as one training visit. Focus counts towards its own goal. Weekly targets restart on Monday. Your consistency windows run separately.</small></details></div>
+ ${latest?button('<span>Latest workout<small>'+escapeText(recordLabel(latest))+' · '+short(latest.date)+'</small></span>›','latest-workout','profile-link'):button('View my plan','plan')}
  ${recent?'<div><h2>From your log</h2>'+achievementRows([recent])+button('Explore records','progress-tab:Records')+'</div>':''}
  <details><summary>Training milestones</summary>${programme()}<small>Each training date counts once towards an eight-day block.</small>
  ${[1,10,25,50,100,250,500].filter(n=>state.history.length>=n).map(n=>'<p>✓ '+(n===1?'First workout':n+' workouts saved')+'</p>').join('')}
@@ -5562,7 +5624,7 @@ function historyView(){
   if(!both)historyFilter='All';
   return `<section class="stack history-page"><div class="help-heading top-heading"><h1>Progress</h1>${helpButton('history')}</div>
     <div class="log-tabs progress-switch" role="group" aria-label="Progress sections">${['Overview','History','Records'].map(t=>button(t,'progress-tab:'+t,'','aria-pressed="'+(progressTab===t)+'"')).join('')}</div>
-    ${progressTab==='Overview'?overview(best):progressTab==='Records'?'<div><h2>Performance</h2><small>Based on logged results. XP tracks consistency separately.</small></div>'+progressPanel()+bestHistory(best):`
+    ${progressTab==='Overview'?overview(best):progressTab==='Records'?'<div><h2>Performance</h2><small>Based on logged results. XP tracks consistency separately.</small></div>'+(best.length?'<div><h2>Recent best</h2>'+achievementRows(best.slice(0,1))+'</div>':'')+progressPanel()+bestHistory(best):`
     <div><h2>Workouts</h2><small>${total?total+' session'+(total===1?'':'s')+' · '+days+' training day'+(days===1?'':'s')+' · Open a workout to see what you logged.':'Save a daily goal to see your first workout here.'}</small></div>
     ${total?button('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download workouts (CSV)','export-history','history-export'):''}
     ${both?`<div class="log-tabs" role="group" aria-label="Filter workouts">${['All','Strength','Cardio'].map(k=>button(k,'filter-history:'+k,'','aria-pressed="'+(historyFilter===k)+'"')).join('')}</div>`:''}
@@ -5691,6 +5753,12 @@ function handle(target){
   if(action==='pause-days'&&[7,14,28].includes(+id))return changePause(+id);
   if(action==='unpause')return changePause(0);
   if(paused()&&['tracker','start','resume-draft','brief-draft','finish','check','fitness','focus','focus-log','focus-preview','focus-start'].includes(action))return pauseOptions();
+  if(action==='latest-workout'&&page==='history'){
+    historyFilter='All';progressTab='History';navigate('history');
+    const row=main.querySelector('#workout-log details:first-child');
+    if(row){row.open=true;row.querySelector('summary').focus();row.scrollIntoView({block:'center'})}
+    return
+  }
   if(action==='progress-tab'&&['Overview','History','Records'].includes(id)){
     progressTab=id;navigate('history');main.querySelector('.progress-switch [aria-pressed=true]').focus({preventScroll:true});return
   }
@@ -5717,6 +5785,7 @@ function handle(target){
   if(action==='plan-preview'&&page==='plan')return plannedPreview(id);
   if(action==='first-plan'){sheet.close();return navigate('plan')}
   if(action==='configure')return beginSetup(true);
+  if(action==='edit-minimums'&&!previewing)return beginSetup(true,7);
   if(action==='configure-training')return beginSetup(true,3);
   if(action==='tracker'&&['Strength','Cardio'].includes(id))return workoutPreview(id);
   if(action==='fitness')return workoutPreview('Cardio');
@@ -6149,7 +6218,7 @@ function friendsView(){
   ${friendTools(enabled,friendsData.profile)}
   ${enabled?`
   ${pending.length?`<div><h2>Requests</h2>${pending.map(row=>`<div class="friend-request"><span><b>${row.status==='incoming'?escapeText(row.requester):row.recipient?'@'+row.recipient:'Request sent'}</b><small>${row.status==='incoming'?'Wants to connect':'Awaiting acceptance'}</small></span><div>${row.status==='incoming'?button('Accept','friends-accept:'+row.peer,'selected'):''}${button(row.status==='incoming'?'Decline':'Cancel','friends-remove:'+row.peer)}${row.status==='incoming'?button('Block','friends-block:'+row.peer,'block-btn'):''}</div></div>`).join('')}</div>`:''}
-  <div class="help-heading"><h2>Leaderboard</h2>${button('Refresh','friends-refresh')}</div><div class="log-tabs">${['All time','This week'].map((t,i)=>button(t,'rank-period:'+i,'','aria-pressed="'+(weekBoard===!!i)+'"')).join('')}</div><small>Ranked by ${weekBoard?'weekly':'total'} XP · Tap a player for details</small>
+  <div class="help-heading"><h2>Leaderboard</h2>${button('Refresh','friends-refresh')}</div><div class="log-tabs">${['All time','This week'].map((t,i)=>button(t,'rank-period:'+i,'','aria-pressed="'+(weekBoard===!!i)+'"')).join('')}</div><small>Ranked by ${weekBoard?'weekly':'total'} XP · Tap a player for details</small><small>XP counts logged activity. Each player sets their own weekly goals.</small>
   ${leaderboard(self,accepted)}
   ${rows.length?'':'<div class="friend-empty"><h2>No friends yet</h2><p>Search by username or share your invite link.</p></div>'}
   ${rows.filter(row=>row.status==='accepted'&&!row.stats).map(row=>`<div class="friend-request"><span>Stats unavailable · try Refresh</span>${button('Remove','friends-remove:'+row.peer)}${button('Block','friends-block:'+row.peer)}</div>`).join('')}`:`<div class="friend-empty"><h2>${rows.length?'Sharing paused':'Connect with friends'}</h2>${rows.length?'<p>Your connections are saved. Enabling sharing restores access for existing friends.</p>':''}<p>Enable sharing to use invitations and username search. Accepted friends see your display name, levels, XP and weekly streak.</p>${primary('Enable friends','friends-enable')}</div>`}</section>`;
@@ -6234,7 +6303,7 @@ function refreshLiveView(){
   if(page==='today'&&state.date===oldDate&&(sheet.open||helpDialog.open||main.contains(document.activeElement))){
     // Keep the focused button in place while the minute and window change.
     const fresh=document.createElement('template');fresh.innerHTML=today();
-    for(const selector of ['.tracker.strength','.tracker.fitness','.status','.window','button.primary']){
+    for(const selector of ['.tracker.strength','.tracker.fitness','.status','.today-action .window','.today-action button.primary']){
       const current=main.querySelector(selector),next=fresh.content.querySelector(selector);
       if(!current||!next)continue;
       current.innerHTML=next.innerHTML;
