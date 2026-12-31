@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-X7ksnMQFA62QzPo0/JdDRCpOV5nFPUVntbFsHGCooMI=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-Hd2QQ8laGEtK4vGU/zrPhgGiJ12j/huW81Ru6LFAAro=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
@@ -1076,6 +1076,9 @@ body:has(.today-action) #cloud-status.synced{display:none}
 .rest-setup small{flex-basis:100%;margin:0}
 .timer strong{font-variant-numeric:tabular-nums}
 @media(max-width:355px){.work-count p{font-size:13px}}
+.find-mail{display:grid;gap:6px;padding:14px;background:#15191a;border-radius:14px;overflow-wrap:anywhere}
+.find-mail small{margin:0}
+.find-mail a{min-height:44px;display:flex;align-items:center;color:var(--mint);font-weight:650}
 </style>
 </head>
 <body>
@@ -3234,28 +3237,55 @@ async function useLatestCloud(){
 }
 function signInError(error){
   return ({'auth/invalid-email':'Enter a valid email address.','auth/weak-password':'Choose a password with at least 12 characters.',
-    'auth/email-already-in-use':'Unable to create this account. Try signing in or resetting your password.',
+    'auth/email-already-in-use':'If you’ve already registered, sign in with the same email and password. You can request a new verification email there.',
     'auth/invalid-credential':'Email or password is incorrect.','auth/wrong-password':'Email or password is incorrect.',
     'auth/user-not-found':'Email or password is incorrect.','auth/too-many-requests':'Too many attempts. Wait a little and try again.',
     'auth/password-does-not-meet-requirements':'This password does not meet the account requirements. Try a longer, unique password.',
     'auth/network-request-failed':'Connection lost. Check your internet and try again.'})[error?.code]||'Account service unavailable. Please try again.';
 }
 // UX guard only. Provider quotas and server-side policy remain essential.
-let verificationSent=null;
+let verificationSent=null,verificationTimer;
+function resendTime(user){
+  if(!user)return 0;
+  const until=verificationSent?.uid===user.uid?verificationSent.until:Number(localRead('upstat:verify:'+user.uid));
+  const seconds=Math.ceil((until-Date.now())/1000);
+  return seconds>0&&seconds<=60?seconds:0;
+}
+function updateResend(){
+  clearTimeout(verificationTimer);
+  const btn=main.querySelector('[data-action="auth-resend"]');
+  if(!btn||authView!=='verify')return;
+  const seconds=resendTime(authUser);
+  btn.disabled=authBusy||seconds>0;
+  btn.textContent=seconds?'Resend in '+seconds+'s':'Resend verification email';
+  if(seconds)verificationTimer=setTimeout(updateResend,1000);
+}
 async function requestVerificationEmail(user){
-  const left=verificationSent&&verificationSent.uid===user.uid?Math.ceil((verificationSent.until-Date.now())/1000):0;
-  if(left>0){authNotice='Check your inbox. You can request another email in '+left+' seconds.';return;}
+  const left=resendTime(user);
+  if(left){authNotice='Check your inbox. You can request another email in '+left+' seconds.';return}
+  const uid=user.uid;
+  let timeout;
+  const cooldown=()=>{
+    verificationSent={uid,until:Date.now()+60000};
+    localWrite('upstat:verify:'+uid,String(verificationSent.until));
+  };
   try{
-    await authServices.sendEmailVerification(user);
-    verificationSent={uid:user.uid,until:Date.now()+60000};
-    authNotice='Verification email requested. Allow a few minutes for it to arrive.';
+    await Promise.race([authServices.sendEmailVerification(user),new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject({code:'timeout'}),20000);
+    })]);
+    cooldown();
+    authNotice='Verification email requested. Delivery can take a few minutes.';
   }catch(error){
+    if(['timeout','auth/too-many-requests','auth/network-request-failed'].includes(error?.code))cooldown();
     authError=({
-      'auth/too-many-requests':'Too many email requests. Wait a little before resending.',
+      'auth/too-many-requests':'Firebase paused email requests. Try again later with this account.',
       'auth/quota-exceeded':'The verification email limit has been reached. Please try again later.',
-      'auth/network-request-failed':'Could not request the email. Check your connection and tap Resend verification email.'
-    })[error?.code]||'Could not request the email. Try Resend verification email in a few minutes.';
-  }
+      'auth/network-request-failed':'We couldn’t confirm the request. Check your connection and inbox before resending.',
+      'timeout':'No response from the email service. Check your inbox before resending.',
+      'auth/user-token-expired':'Sign in again with the same address to request a new link.',
+      'auth/invalid-user-token':'Sign in again with the same address to request a new link.'
+    })[error?.code]||'The email service couldn’t send a link. Try again later with this account.';
+  }finally{clearTimeout(timeout)}
 }
 // An unsaved player uses the normal workout, calendar and XP paths.
 let previewing=false;
@@ -3282,6 +3312,16 @@ function showAuth(view){
   authView=view;page='auth';if(helpDialog.open)helpDialog.close();if(sheet.open)sheet.close();stopTimer();renderAuth();window.scrollTo(0,0);
   main.querySelector('h1')?.focus({preventScroll:true});
 }
+function findVerification(address){
+  const domain=address.split('@').pop().toLowerCase();
+  const sender='noreply@player-one-edb34.firebaseapp.com';
+  const gmail=['gmail.com','googlemail.com'].includes(domain);
+  const apple=['icloud.com','me.com','mac.com'].includes(domain);
+  const hint=gmail?'Check Spam. If you find the message, mark it as not spam and open the latest link.':apple?'Open Mail → Mailboxes → iCloud → Junk. Move the message to your Inbox and open the latest link.':'Check Spam or Junk and open the latest verification link.';
+  const link=gmail?'https://mail.google.com/mail/u/?#search/'+encodeURIComponent('in:anywhere from:'+sender):apple?'https://www.icloud.com/mail/':'';
+  return `<div class="find-mail"><strong>Look for UPSTAT</strong><small>${sender}</small><small>${hint}</small>
+    ${link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer">'+(gmail?'Search Gmail including Spam':'Open iCloud Mail')+' ↗</a>':''}</div>`;
+}
 function renderAuth(){
   if(friendWatchSession||friendNoticeCount||friendNoticeAccepted.length)stopFriendWatch();
   document.body.classList.add('setup-mode');
@@ -3293,8 +3333,14 @@ function renderAuth(){
   if(authView==='loading'){title='Connecting…';copy='Checking your UPSTAT account.';content=authServices?action('Sign out','auth-signout'):'';}
   else if(authView==='unavailable'){title='Welcome to UPSTAT';copy=cloudAllowed?'The account service could not load.':'Try a workout with Alex or set up your own player on this device.';content=action('Continue on this device','auth-local',true)+(cloudAllowed?action('Retry connection','auth-connect'):'');}
   else if(authView==='verify'){
-    title='Verify your email';copy='Open the verification link, then return to UPSTAT to continue.';
-    content=`<p class="auth-email">${escapeText(authUser?.email||authEmail)}</p>${action('I’ve verified my email','auth-verified',true)}${action('Resend verification email','auth-resend')}<small>Can’t find it? Check Spam or Junk for “Verify your email”. UPSTAT emails may show our Firebase name, player-one-edb34. Check the address above before resending.</small>${action('Sign out to use another address','auth-signout')}`;
+    title='Verify your email';
+    copy=authBusy?'Please wait…':'Open the link in your email, then come back here. If it hasn’t arrived, request another link below.';
+    content=`<p class="auth-email">${escapeText(authUser?.email||authEmail)}</p>
+      ${action('I’ve verified my email','auth-verified',true)}
+      ${action('Resend verification email','auth-resend')}
+      ${findVerification(authUser?.email||authEmail)}
+      ${action('Sign out to use another address','auth-signout')}
+      <details><summary>Train while you wait</summary><small>This signs you out. Device progress stays in this browser. Sign in again later to verify your email. Cloud sync and friends require verification.</small>${action('Continue on this device','auth-local')}</details>`;
   }else if(authView==='load-error'){title='Couldn’t load progress';copy='Your account is signed in. Reconnect to retrieve its saved profile.';content=action('Try again','auth-load',true)+action('Sign out','auth-signout');}
   else if(authView==='import'){title='Your saved player';copy='This account has no cloud progress yet.';content=action('Copy device progress to account','auth-import',true)+action('Create a new player','auth-new')+action('Sign out','auth-signout');}
   else if(authView==='conflict'){title='Progress updated elsewhere';copy='A newer save is available on your account. Your pending device copy will be kept separately.';content=action('Download pending copy','auth-download')+action('Load latest cloud progress','auth-latest',true)+action('Sign out','auth-signout');}
@@ -3324,6 +3370,7 @@ function renderAuth(){
  </div>`+action('Preview UPSTAT','preview'):''}
     ${authError?`<p class="auth-message auth-error" role="alert">${escapeText(authError)}</p>`:''}${authNotice?`<p class="auth-message" role="status">${escapeText(authNotice)}</p>`:''}${content}<small class="auth-disclosure">${cloudAllowed?'Account authentication via Google Firebase. Use example details. Account progress is private unless you enable friend sharing.':'Preview progress is temporary. Device progress stays in this browser.'}</small></section>`;
   if(authBusy)main.querySelectorAll('button').forEach(el=>el.disabled=true);
+  updateResend();
 }
 function setAuthView(view){authError='';authNotice='';showAuth(view)}
 function enterLocalDemo(){
@@ -3375,7 +3422,7 @@ async function submitAuth(form){
     }else if(view==='sign-up'){
       const result=await authServices.createUserWithEmailAndPassword(authServices.auth,email,password);
       authUser=result.user;
-      authView='verify';
+      showAuth('verify');
       await requestVerificationEmail(result.user);
     }else{
       await authServices.signInWithEmailAndPassword(authServices.auth,email,password);
@@ -3430,6 +3477,17 @@ async function handleAuthAction(action){
     finally{authBusy=false;if(page==='auth')renderAuth();}
   }
 }
+// Check on return from Mail, without sending another email or starting a polling loop.
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState!=='visible'||page!=='auth'||authView!=='verify'||authBusy||!authUser)return;
+  const user=authUser;
+  try{
+    await user.reload();
+    if(authUser!==user||authServices.auth.currentUser!==user||authBusy||!user.emailVerified||page!=='auth'||authView!=='verify')return;
+    await user.getIdToken(true);
+    if(authUser===user&&!authBusy&&page==='auth'&&authView==='verify')await connectCloud(user);
+  }catch{/* The manual verification button remains available. */}
+});
 document.addEventListener('submit',event=>{if(event.target.id==='auth-form'){event.preventDefault();submitAuth(event.target);}});
 window.addEventListener('online',()=>{if(cloud&&!cloud.conflict)refreshCloud()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cloud&&page!=='auth'&&!cloud.conflict)refreshCloud()});
