@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-Hd2QQ8laGEtK4vGU/zrPhgGiJ12j/huW81Ru6LFAAro=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'sha256-YUk7qwEjELNKTOIL2wyf740IKB5qIEZ9Ob4RveB4YUI=' https://www.gstatic.com/firebasejs/ https://apis.google.com/; script-src-attr 'none'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://www.googleapis.com https://player-one-edb34.firebaseapp.com; frame-src https://player-one-edb34.firebaseapp.com">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>UPSTAT — Fitness &amp; Progression</title>
-<meta name="app-version" content="0.56">
+<meta name="app-version" content="0.57">
 
 <style>
 :root{
@@ -1079,6 +1079,17 @@ body:has(.today-action) #cloud-status.synced{display:none}
 .find-mail{display:grid;gap:6px;padding:14px;background:#15191a;border-radius:14px;overflow-wrap:anywhere}
 .find-mail small{margin:0}
 .find-mail a{min-height:44px;display:flex;align-items:center;color:var(--mint);font-weight:650}
+.auth-page button.google-login{background:#fff;color:#1f1f1f;border:1px solid #747775;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;font:500 16px/1.2 system-ui;padding:12px}
+.auth-page button.google-login:active{background:#e9edf3}
+.google-note{text-align:center;font-size:13px;line-height:1.4}
+.auth-page .email-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:14px}
+.email-or:before,.email-or:after{content:'';height:1px;background:var(--line);flex:1}
+.account-cloud details p{font-size:14px;margin:5px 0 12px}
+#link-status:empty{display:none}
+.auth-page:has(.google-login) .auth-mark{display:none}
+.auth-page:has(.google-login){margin-top:0;gap:12px}
+.auth-page:has(.google-login) .benefits>div{min-height:36px;padding:6px 0}
+.auth-page:has(.google-login) [data-action="auth-local"]{background:transparent;color:var(--muted);border:1px solid var(--line);font-size:14px}
 </style>
 </head>
 <body>
@@ -3322,6 +3333,75 @@ function findVerification(address){
   return `<div class="find-mail"><strong>Look for UPSTAT</strong><small>${sender}</small><small>${hint}</small>
     ${link?'<a href="'+link+'" target="_blank" rel="noopener noreferrer">'+(gmail?'Search Gmail including Spam':'Open iCloud Mail')+' ↗</a>':''}</div>`;
 }
+// Keep account identity in Firebase Auth. Never merge player records by email.
+function supportsGoogle(){
+ return cloudAllowed&&!!authServices?.GoogleAuthProvider&&typeof authServices.signInWithPopup==='function';
+}
+function primarySignIn(){
+ return 'https://getupstat.web.app/'+(inviteOK(pendingInvite)?'#invite='+pendingInvite:'');
+}
+function googleButton(){
+ return `<button class="btn google-login" type="button" data-action="auth-google">
+ <svg aria-hidden="true" width="20" height="20" viewBox="0 0 18 18">
+ <path fill="#4285F4" d="M17.64 9.205c0-.638-.057-1.252-.164-1.841H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.716v2.258h2.909c1.702-1.567 2.683-3.875 2.683-6.614Z"/>
+ <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.957-2.181l-2.91-2.258c-.805.54-1.835.859-3.047.859-2.344 0-4.328-1.583-5.036-3.71H.957v2.332A9 9 0 0 0 9 18Z"/>
+ <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 0 1 3.682 9c0-.593.102-1.17.282-1.71V4.958H.957A9 9 0 0 0 0 9c0 1.452.348 2.827.957 4.042l3.007-2.332Z"/>
+ <path fill="#EA4335" d="M9 3.58c1.321 0 2.507.455 3.44 1.346l2.581-2.581C13.463.892 11.426 0 9 0A9 9 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58Z"/></svg>
+ Continue with Google</button>`;
+}
+function googleSettings(user){
+ if(!supportsGoogle())return '';
+ if(user.providerData?.some(p=>p.providerId==='google.com'))return '<small class="mint">✓ Google connected</small>';
+ if(location.hostname==='doriangashi.github.io')return '<small>To link Google, sign in with your email at <a href="https://getupstat.web.app/">getupstat.web.app</a> and open Settings.</small>';
+ return `<details><summary>Link Google</summary><p>The Google account you choose will get access to this UPSTAT profile, including private history. Only select your own account. Your email sign-in stays available.</p>${button('Link my Google account','auth-link-google')}<small role="status" id="link-status"></small></details>`;
+}
+function googleError(code){
+ switch(code){
+ case 'auth/cancelled-popup-request':case 'auth/popup-closed-by-user':return 'Google sign-in cancelled. You can try again.';
+ case 'auth/popup-blocked':case 'auth/operation-not-supported-in-this-environment':case 'auth/web-storage-unsupported':return 'Open UPSTAT in Safari or Chrome and allow pop-ups, or use email.';
+ case 'auth/account-exists-with-different-credential':return 'Sign in with your usual email and password, then choose Link Google in Settings.';
+ case 'auth/email-already-in-use':case 'auth/credential-already-in-use':return 'That Google account belongs to another player. The profiles have been kept separate.';
+ case 'auth/requires-recent-login':return 'Sign out and back in before linking Google.';
+ case 'auth/network-request-failed':return 'Check your internet connection and try again.';
+ default:return 'Google is unavailable. Please try again later or use email.';
+ }
+}
+async function googleAccess(link,target){
+ if(authBusy||!supportsGoogle())return;
+ const session=cloud,user=session?.user;
+ if(link?(!user?.emailVerified||authServices.auth.currentUser!==user||!sheet.open||!sheet.contains(target)):
+    (authUser||session||page!=='auth'||!['sign-in','sign-up'].includes(authView)))return;
+ if(location.hostname==='doriangashi.github.io'){
+   if(!link)location.assign(primarySignIn());
+   return;
+ }
+ const provider=new authServices.GoogleAuthProvider();
+ provider.setCustomParameters({prompt:'select_account',...(link&&user.email?{login_hint:user.email}:{})});
+ const status=sheet.querySelector('#link-status');
+ authBusy=true;
+ try{
+   // Invoke directly during the tap so Safari can open the account chooser.
+   const task=link?authServices.linkWithPopup(user,provider):authServices.signInWithPopup(authServices.auth,provider);
+   if(link){target.disabled=true;status.textContent='Choose your Google account…'}
+   else{authError='';authNotice='Waiting for Google…';main.querySelectorAll('button').forEach(el=>el.disabled=true);target.textContent=authNotice}
+   const result=await task;
+   if(link&&cloud===session&&status?.isConnected&&sheet.open){
+     if(result.user.uid!==user.uid)throw Error('Account changed');
+     const panel=target.closest('.account-cloud');
+     panel.outerHTML=accountSettings();
+     sheet.querySelector('.account-cloud .mint')?.scrollIntoView({block:'nearest'});
+   }
+   // Only observeAuth opens a player after a successful sign-in.
+ }catch(e){
+   if(link){if(status?.isConnected&&cloud===session)status.textContent=googleError(e.code)}
+   else if(!authUser)authError=googleError(e.code);
+ }finally{
+   authBusy=false;target.disabled=false;
+   if(authNotice==='Waiting for Google…')authNotice='';
+   if(page==='auth')renderAuth();
+ }
+}
+
 function renderAuth(){
   if(friendWatchSession||friendNoticeCount||friendNoticeAccepted.length)stopFriendWatch();
   document.body.classList.add('setup-mode');
@@ -3360,7 +3440,14 @@ function renderAuth(){
     title='Your training. Your pace.';
     copy='Build a personal plan around your goals, your kit and the time you have.';
     if(authView==='unavailable')content=action(state.setupDone||localRead(draftKey())?'Continue on this device':'Build my plan','auth-local',true)+(cloudAllowed?action('Retry connection','auth-connect'):'');
+    else if(supportsGoogle())content=content.replace(local,'')+action(state.setupDone||localRead(draftKey())?'Continue on this device':'Build my plan on this device','auth-local');
     else content=action(state.setupDone||localRead(draftKey())?'Continue on this device':'Build my plan on this device','auth-local',true)+'<h2>Sign in</h2>'+content.replace(local,'');
+  }
+  const offerGoogle=supportsGoogle()&&!authUser&&['sign-in','sign-up'].includes(authView);
+  if(offerGoogle){
+
+    const tip=location.hostname==='doriangashi.github.io'?'Opens getupstat.web.app. Choose Google there. Device-only plans stay here.':'Already training with UPSTAT? Use your original email to keep your progress.';
+    content=googleButton()+'<small class="google-note">'+tip+'</small><div class="email-or">or use email</div>'+content;
   }
   main.innerHTML=`<section class="auth-page"><div class="auth-mark" aria-hidden="true">${icon(0)}</div><div><h1 tabindex="-1">${title}</h1><p>${copy}</p></div>
     ${!authUser&&!cloud&&['unavailable','sign-in'].includes(authView)?`<div class="benefits">
@@ -3368,7 +3455,7 @@ function renderAuth(){
  <div><b>Cardio</b><span>Compare time and distance each week.</span></div>
  <div><b>Focus</b><span>Build a habit you can keep.</span></div>
  </div>`+action('Preview UPSTAT','preview'):''}
-    ${authError?`<p class="auth-message auth-error" role="alert">${escapeText(authError)}</p>`:''}${authNotice?`<p class="auth-message" role="status">${escapeText(authNotice)}</p>`:''}${content}<small class="auth-disclosure">${cloudAllowed?'Account authentication via Google Firebase. Use example details. Account progress is private unless you enable friend sharing.':'Preview progress is temporary. Device progress stays in this browser.'}</small></section>`;
+    ${authError?`<p class="auth-message auth-error" role="alert">${escapeText(authError)}</p>`:''}${authNotice?`<p class="auth-message" role="status">${escapeText(authNotice)}</p>`:''}${content}<small class="auth-disclosure">${cloudAllowed?'Your account uses Firebase. Friends only see the stats you choose to share.':'Preview progress is temporary. Device progress stays in this browser.'}</small></section>`;
   if(authBusy)main.querySelectorAll('button').forEach(el=>el.disabled=true);
   updateResend();
 }
@@ -3793,7 +3880,7 @@ function today(){
 }
 
 
-function accountSettings(){return ` <section class="account-cloud"><h2>${cloud?'Cloud account':'Device account'}</h2>${cloud?`<small>${escapeText(cloud.user.email||'')}</small><small>${escapeText(cloudNotice||'Cloud account connected')}</small>${button('Sync now','auth-sync')}${button('Sign out','auth-signout')}`:(cloudAllowed?'<small>Device progress stays in this browser. Check your saved account before switching.</small>'+button('Sign in or create account','auth-open','selected'):'<small>Progress is saved in this browser.</small>')}</section>`}
+function accountSettings(){return ` <section class="account-cloud"><h2>${cloud?'Cloud account':'Device account'}</h2>${cloud?`<small>${escapeText(cloud.user.email||'')}</small><small>${escapeText(cloudNotice||'Cloud account connected')}</small>${googleSettings(cloud.user)}${button('Sync now','auth-sync')}${button('Sign out','auth-signout')}`:(cloudAllowed?'<small>Device progress stays in this browser. Check your saved account before switching.</small>'+button('Sign in or create account','auth-open','selected'):'<small>Progress is saved in this browser.</small>')}</section>`}
 function settings(){return `
  <div class="settings-list">
  ${button('Profile & avatar','profile')}
@@ -3806,7 +3893,7 @@ function settings(){return `
  <div class="settings-list"><button class="btn" data-library>Strength guides</button>
  ${button(paused()?'Resume training or change pause':'Pause training','pause-menu')}</div>
  <details style="margin-top:18px;border-top:1px solid #383c40;padding-top:14px"><summary>Reset progress</summary><small>This clears your profile, training progress and local measurements. You’ll be asked to confirm.</small>${button('Reset player progress','reset')}</details>
- <small>UPSTAT · v0.56</small>`;}
+ <small>UPSTAT · v0.57</small>`;}
 sheet.addEventListener('input',()=>sheet.dataset.changed='yes');
 sheet.addEventListener('close',()=>{if(!sheet.open)delete sheet.sizeBase});
 function showSheet(title,content){
@@ -5961,6 +6048,7 @@ document.addEventListener('click',event=>{
  const target=event.target.closest('button[data-action]');
  if(!target||target.disabled)return;
  // Preserve the originating tap for Safari's share and clipboard APIs.
+ if(['auth-google','auth-link-google'].includes(target.dataset.action))return googleAccess(target.dataset.action==='auth-link-google',target);
  if(['friends-native','friends-copy'].includes(target.dataset.action))return dispatch(target);
  if(navigator.locks?.request)navigator.locks.request(STORAGE_KEY,()=>dispatch(target));
  else dispatch(target);
